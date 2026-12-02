@@ -1,0 +1,144 @@
+/* Planetary Hours - interface. Engine in engine.js, data in data.js. No inline scripts (content security policy). */
+(function () {
+  'use strict';
+  var D = window.PH_DATA, PH = window.PH;
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.documentElement;
+
+  var DEFAULT = { name: 'Iligan City, PH', lat: 8.2280, lon: 124.2452, tz: 'Asia/Manila' };
+  var loc = { name: DEFAULT.name, lat: DEFAULT.lat, lon: DEFAULT.lon, tz: DEFAULT.tz };
+  try {
+    var s = JSON.parse(localStorage.getItem('ph-loc') || 'null');
+    if (s && isFinite(s.lat) && isFinite(s.lon) && typeof s.tz === 'string') loc = s;
+  } catch (e) {}
+  var demo = null, shown = null, wake = null, deferredPrompt = null;
+
+  /* Test hook for the Playwright check: #t=2026-12-02T14:30:00Z pins the clock. */
+  function nowMs() {
+    var q = (location.hash.match(/^#t=(.+)$/) || [])[1];
+    if (q && !isNaN(Date.parse(q))) return Date.parse(q);
+    if (demo) return demo.t0 + (Date.now() - demo.real0) * (3600000 / 20000);
+    return Date.now();
+  }
+
+  function tick() {
+    var h;
+    try { h = PH.planetaryHour(nowMs(), loc.lat, loc.lon, loc.tz); }
+    catch (e) { $('name').textContent = 'Check location'; return; }
+    var P = D.planets[h.planet];
+    if (shown !== h.planet) {
+      shown = h.planet;
+      $('glyph').innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + D.glyphs[h.planet] + '</svg>';
+      $('glyph').setAttribute('aria-label', h.planet + ' symbol');
+      $('name').textContent = h.planet;
+      $('trait').textContent = P.trait;
+      root.style.setProperty('--accent', P.color);
+    }
+    $('span').textContent = PH.fmt12(h.start, loc.tz) + '  –  ' + PH.fmt12(h.end, loc.tz);
+    $('eyebrow').textContent = (h.night ? 'Night' : 'Day') + ' hour of';
+    root.style.setProperty('--a', PH.fadeAmount(h.progress).toFixed(4));
+    $('where').textContent = loc.name + (h.polar ? ' · polar approximation' : '');
+    document.title = h.planet + ' · Planetary Hours';
+  }
+
+  /* ---- settings ---- */
+  function fillSettings() {
+    var city = $('city'); city.innerHTML = '';
+    D.cities.forEach(function (c, i) { var o = document.createElement('option'); o.value = i; o.textContent = c[0]; city.appendChild(o); });
+    var cu = document.createElement('option'); cu.value = 'custom'; cu.textContent = 'Custom coordinates'; city.appendChild(cu);
+    var tzSel = $('tz'); tzSel.innerHTML = '';
+    var zones = [];
+    try { zones = Intl.supportedValuesOf('timeZone'); } catch (e) {}
+    if (!zones.length) { var seen = {}; D.cities.forEach(function (c) { if (!seen[c[3]]) { seen[c[3]] = 1; zones.push(c[3]); } }); zones.push('UTC'); }
+    if (zones.indexOf(loc.tz) < 0) zones.unshift(loc.tz);
+    zones.forEach(function (z) { var o = document.createElement('option'); o.value = z; o.textContent = z.replace(/_/g, ' '); tzSel.appendChild(o); });
+  }
+  function syncFields() {
+    $('lat').value = loc.lat; $('lon').value = loc.lon; $('tz').value = loc.tz;
+    var i = -1; D.cities.forEach(function (c, k) { if (c[0] === loc.name) i = k; });
+    $('city').value = i >= 0 ? i : 'custom';
+  }
+  $('city').addEventListener('change', function (e) {
+    if (e.target.value === 'custom') return;
+    var c = D.cities[+e.target.value];
+    $('lat').value = c[1]; $('lon').value = c[2]; $('tz').value = c[3];
+  });
+  ['lat', 'lon'].forEach(function (id) { $(id).addEventListener('input', function () { $('city').value = 'custom'; }); });
+  $('gear').addEventListener('click', function () { syncFields(); $('msg').textContent = ''; $('sheet').classList.add('open'); });
+  $('sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') $('sheet').classList.remove('open'); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('sheet').classList.remove('open'); });
+
+  $('geo').addEventListener('click', function () {
+    var msg = $('msg'); msg.textContent = 'Asking your device for its location…';
+    if (!navigator.geolocation) { msg.textContent = 'Location is not available here — pick a city or type coordinates.'; return; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      $('lat').value = pos.coords.latitude.toFixed(4);
+      $('lon').value = pos.coords.longitude.toFixed(4);
+      try { $('tz').value = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+      $('city').value = 'custom';
+      msg.textContent = 'Got it. Press Save.';
+    }, function () { msg.textContent = 'Location was blocked — pick a city or type your coordinates instead.'; }, { timeout: 8000, maximumAge: 600000 });
+  });
+  $('save').addEventListener('click', function () {
+    var lat = parseFloat($('lat').value), lon = parseFloat($('lon').value);
+    if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) {
+      $('msg').textContent = 'Enter a latitude from −90 to 90 and a longitude from −180 to 180 (east is positive).'; return;
+    }
+    var ci = $('city').value;
+    loc = { name: ci === 'custom' ? lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°' : D.cities[+ci][0], lat: lat, lon: lon, tz: $('tz').value };
+    try { localStorage.setItem('ph-loc', JSON.stringify(loc)); } catch (e) {}
+    stopDemo(); shown = null; tick();
+    $('sheet').classList.remove('open');
+  });
+  function stopDemo() { demo = null; document.body.classList.remove('demo'); shown = null; }
+  $('demo').addEventListener('click', function () {
+    demo = { t0: Date.now(), real0: Date.now() }; document.body.classList.add('demo'); shown = null;
+    $('sheet').classList.remove('open'); tick();
+  });
+  $('demoBadge').addEventListener('click', function () { stopDemo(); tick(); });
+
+  /* ---- keep awake ---- */
+  function setAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator) {
+        navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); })
+          .catch(function () { $('msg').textContent = 'Keeping the screen awake is not available here.'; $('awake').checked = false; });
+      } else if (wake) { wake.release(); wake = null; }
+    } catch (e) {}
+  }
+  try { $('awake').checked = localStorage.getItem('ph-awake') === '1'; if ($('awake').checked) setAwake(true); } catch (e) {}
+  $('awake').addEventListener('change', function (e) {
+    try { localStorage.setItem('ph-awake', e.target.checked ? '1' : '0'); } catch (_) {}
+    setAwake(e.target.checked);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { if ($('awake').checked && !wake) setAwake(true); tick(); }
+  });
+
+  /* ---- version, changelog, install ---- */
+  function showVersions() {
+    var n = $('news');
+    if (n.classList.toggle('open') && !n.innerHTML) {
+      n.innerHTML = CHANGELOG.map(function (e) {
+        return '<h3>v' + e.v + ' · ' + e.date + '</h3><ul>' + e.items.map(function (t) { return '<li>' + t.replace(/</g, '&lt;') + '</li>'; }).join('') + '</ul>';
+      }).join('');
+    }
+  }
+  $('btnVer').addEventListener('click', showVersions);
+  $('btnVer').textContent = 'v' + APP.version; $('brandVer').textContent = 'v' + APP.version;
+
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; $('installBtn').style.display = 'inline-block'; });
+  $('installBtn').addEventListener('click', function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function () { deferredPrompt = null; $('installBtn').style.display = 'none'; });
+  });
+  window.addEventListener('appinstalled', function () { $('installBtn').style.display = 'none'; });
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+
+  fillSettings(); syncFields(); tick();
+  setInterval(tick, 1000);
+})();
