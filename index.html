@@ -49,6 +49,20 @@ body{position:fixed;inset:0}
 .span{font-size:clamp(12px,1.4vmin + 6px,15px);letter-spacing:.12em;color:color-mix(in srgb,var(--ink) 45%,transparent);font-weight:300;font-variant-numeric:tabular-nums}
 .gear{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff1a;background:#ffffff08;color:#ffffff80;cursor:pointer;display:grid;place-items:center;opacity:.55;transition:opacity .3s}
 .gear:hover,.gear:focus-visible{opacity:1;outline:none}
+.gear.refresh{right:64px}
+.gear.refresh.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.side{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:clamp(16px,4vh,30px);width:clamp(52px,13vw,104px);pointer-events:none}
+.side.left{left:max(4px,env(safe-area-inset-left))}
+.side.right{right:max(4px,env(safe-area-inset-right))}
+.side .cap{font-size:clamp(8.5px,1.1vmin + 3px,11px);letter-spacing:.3em;text-transform:uppercase;color:#ffffff4d;padding-left:.3em;margin-bottom:-4px}
+.mini{display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.5;transition:opacity 1.2s linear}
+.mini svg{width:clamp(26px,5.4vmin,40px);height:clamp(26px,5.4vmin,40px);overflow:visible}
+.mini path,.mini circle{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.mini .fill{fill:currentColor;stroke:none}
+.mini .n{font-size:clamp(8.5px,1.1vmin + 3px,11px);letter-spacing:.2em;text-transform:uppercase;color:#ffffff99;padding-left:.2em}
+.mini .t{font-size:clamp(9.5px,1.3vmin + 3.5px,12.5px);letter-spacing:.04em;color:#ffffffb3;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.gear.refresh.spin svg{animation:none}}
 .where{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#ffffff40;padding-left:.3em}
 .demo-badge{position:absolute;top:max(22px,env(safe-area-inset-top));left:18px;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#ffffff66;display:none;background:none;border:0;cursor:pointer;font-family:inherit}
 body.demo .demo-badge{display:block}
@@ -93,8 +107,14 @@ button.ver{background:none;border:1px solid #ffffff2a;border-radius:99px;color:#
     <div class="span" id="span"></div>
   </main>
 
+  <aside class="side left" id="sideL" aria-label="Next planetary hour"></aside>
+  <aside class="side right" id="sideR" aria-label="Later planetary hours"></aside>
+
   <button class="demo-badge" id="demoBadge">Demo &middot; 20 s per hour &middot; tap to stop</button>
   <div class="where" id="where"></div>
+  <button class="gear refresh" id="refresh" aria-label="Refresh the app" title="Refresh">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+  </button>
   <button class="gear" id="gear" aria-label="Location and settings" title="Location and settings">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>
   </button>
@@ -120,12 +140,12 @@ button.ver{background:none;border:1px solid #ffffff2a;border-radius:99px;color:#
         <button class="b primary" id="save">Save</button>
       </div>
       <p class="hint">Install: on Windows or Mac use Chrome or Edge and choose the install icon in the address bar, then pin it to the taskbar. On Android use Chrome &rarr; Install app. On iPhone use Safari &rarr; Share &rarr; Add to Home Screen.</p>
-      <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.0.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
+      <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.1.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
         <div class="news" id="news"></div>
       </div>
     </div>
   </div>
-  <span id="brandVer" hidden>v1.0.0</span>
+  <span id="brandVer" hidden>v1.1.0</span>
 
   <script src="data.js"></script>
   <script src="engine.js"></script>
