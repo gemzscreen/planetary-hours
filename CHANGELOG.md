@@ -2,6 +2,11 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.1.0 — 2 Dec 2026
+
+- Refresh button (top right, next to the location button): fetches the newest version of the app, then reloads.
+- Upcoming hours on the sides, kept quiet: the next planet on the left and the two after it on the right, each with its start time. The next one glows a little brighter as the current hour closes.
+
 ## v1.0.0 — 2 Dec 2026
 
 - First release: planetary hours for your location, one planet on screen at a time.

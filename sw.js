@@ -1,5 +1,5 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.0.0";
+const VERSION = "ph-1.1.0";
 const SHELL_CACHE = "ph-shell-" + VERSION;
 const SHELL = ["./", "index.html", "app.js", "engine.js", "data.js", "version.js", "manifest.webmanifest",
   "fonts/cormorant-garamond-latin-300-normal.woff2", "fonts/cormorant-garamond-latin-400-normal.woff2",

@@ -55,6 +55,16 @@
     return { planet: planet, ruler: ruler, night: night, hourNo: hourNo, start: hs, end: hs + len, progress: (now - hs) / len, polar: e0.polar };
   }
 
+  /* The next `count` hours after the one containing `now`, in order. Each entry: planet, night, start, end. */
+  function upcomingHours(now, lat, lon, tz, count) {
+    var out = [], t = now, h = planetaryHour(t, lat, lon, tz);
+    for (var i = 0; i < count; i++) {
+      h = planetaryHour(h.end + 1000, lat, lon, tz);
+      out.push({ planet: h.planet, night: h.night, start: h.start, end: h.end });
+    }
+    return out;
+  }
+
   /* Fade: ease in over the first 10 % of the hour, hold, ease out over the last 15 %. Returns 0.03 .. 1. */
   function smooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function fadeAmount(p) { return 0.03 + 0.97 * smooth(0, 0.10, p) * (1 - smooth(0.85, 1, p)); }
@@ -64,6 +74,6 @@
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(/ /g, ' ');
   }
 
-  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, fadeAmount: fadeAmount, fmt12: fmt12 };
+  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, fadeAmount: fadeAmount, fmt12: fmt12 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PH = api;
 })(typeof window !== 'undefined' ? window : globalThis);

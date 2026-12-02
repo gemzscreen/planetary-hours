@@ -39,7 +39,53 @@
     root.style.setProperty('--a', PH.fadeAmount(h.progress).toFixed(4));
     $('where').textContent = loc.name + (h.polar ? ' · polar approximation' : '');
     document.title = h.planet + ' · Planetary Hours';
+    renderSides(h);
   }
+
+  /* ---- upcoming hours on the sides: left = next hour, right = the two after it ---- */
+  var sideKey = null, nextEl = null;
+  function miniEl(u) {
+    var d = document.createElement('div'), time = PH.fmt12(u.start, loc.tz);
+    d.className = 'mini';
+    d.style.color = D.planets[u.planet].color;
+    d.setAttribute('role', 'img');
+    d.setAttribute('aria-label', u.planet + ' at ' + time);
+    d.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + D.glyphs[u.planet] + '</svg><span class="n">' + u.planet + '</span><span class="t">' + time + '</span>';
+    return d;
+  }
+  function sideCap(text) { var c = document.createElement('div'); c.className = 'cap'; c.textContent = text; return c; }
+  function renderSides(h) {
+    var key = [h.start, loc.lat, loc.lon, loc.tz].join('|');
+    if (key !== sideKey) {
+      sideKey = key;
+      var up = PH.upcomingHours(nowMs(), loc.lat, loc.lon, loc.tz, 3);
+      var L = $('sideL'), R = $('sideR'); L.innerHTML = ''; R.innerHTML = '';
+      L.appendChild(sideCap('Next')); nextEl = miniEl(up[0]); L.appendChild(nextEl);
+      R.appendChild(sideCap('Later')); R.appendChild(miniEl(up[1])); R.appendChild(miniEl(up[2]));
+    }
+    /* the next planet grows a little brighter as the current hour closes */
+    var k = Math.min(1, Math.max(0, (h.progress - 0.7) / 0.3));
+    if (nextEl) nextEl.style.opacity = (0.5 + 0.4 * k * k * (3 - 2 * k)).toFixed(3);
+  }
+
+  /* ---- refresh: fetch the newest app files, then reload ---- */
+  function refreshApp() {
+    $('refresh').classList.add('spin');
+    var go = function () { location.reload(); };
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) { setTimeout(go, 350); return; }
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) return;
+      return reg.update().then(function () {
+        var w = reg.installing || reg.waiting;
+        if (!w || w.state === 'activated') return;
+        return new Promise(function (res) {
+          var to = setTimeout(res, 4000);
+          w.addEventListener('statechange', function () { if (w.state === 'activated') { clearTimeout(to); res(); } });
+        });
+      });
+    }).catch(function () {}).then(function () { setTimeout(go, 250); });
+  }
+  $('refresh').addEventListener('click', refreshApp);
 
   /* ---- settings ---- */
   function fillSettings() {

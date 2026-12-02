@@ -2,7 +2,7 @@
 global.window = {};
 require('../data.js');
 const D = window.PH_DATA;
-const { sunEvents, planetaryHour, fadeAmount, fmt12, localYMD } = require('../engine.js');
+const { sunEvents, planetaryHour, upcomingHours, fadeAmount, fmt12, localYMD } = require('../engine.js');
 let fail = 0, n = 0;
 const ok = (name, cond, detail) => { n++; if (!cond) { fail++; console.error(`FAIL ${name}${detail ? '\n   ' + detail : ''}`); } };
 const eq = (name, got, want) => ok(name, got === want, `got: ${got}\n   want: ${want}`);
@@ -82,6 +82,21 @@ ok('no 24-hour leftovers', !/1[3-9]:|2[0-3]:/.test(fmt12(iso('2026-12-02T20:30:0
 // 8. Civil date follows the time zone
 const d = localYMD(iso('2026-12-02T20:00:00Z'), 'Asia/Manila');
 eq('Manila is already 3 Dec', `${d.y}-${d.m}-${d.d}`, '2026-12-3');
+
+// 8b. Upcoming hours: start where the current hour ends, contiguous, next planet in Chaldean order, across sunset and midnight
+[['2026-12-02T10:05:00+08:00', IL], ['2026-12-02T16:30:00+08:00', IL], ['2026-12-02T23:40:00+08:00', IL],
+ ['2026-12-02T05:00:00+08:00', IL], ['2026-12-02T12:00:00Z', [51.5072, -0.1276, 'Europe/London']]].forEach(([s, loc]) => {
+  const now = iso(s), cur = planetaryHour(now, ...loc), up = upcomingHours(now, ...loc, 5);
+  eq(`upcoming count at ${s}`, up.length, 5);
+  ok(`upcoming[0] starts when the current hour ends (${s})`, Math.abs(up[0].start - cur.end) < 2000, `${up[0].start} vs ${cur.end}`);
+  let prev = cur, good = true;
+  up.forEach(u => {
+    if (u.planet !== D.chaldean[(D.chaldean.indexOf(prev.planet) + 1) % 7] || Math.abs(u.start - prev.end) > 2000) good = false;
+    prev = u;
+  });
+  ok(`upcoming order and contiguity (${s})`, good);
+});
+eq('upcoming after Mercury hour 1 is Moon then Saturn', upcomingHours(iso('2026-12-02T06:00:00+08:00'), ...IL, 2).map(u => u.planet).join(','), 'Moon,Saturn');
 
 // 9. Every planet has a colour, a trait line and a symbol
 D.chaldean.forEach(p => ok('data for ' + p, D.planets[p] && D.planets[p].color && D.planets[p].trait && D.glyphs[p]));
