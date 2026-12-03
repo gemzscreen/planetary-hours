@@ -23,6 +23,36 @@ window.PH_DATA = {
     Venus:   '<circle cx="50" cy="36" r="20"/><path d="M50 56V92M35 74H65"/>',
     Saturn:  '<path d="M32 10V54M19 24H45M32 40C48 28 68 36 64 56C61 70 46 72 46 82C46 91 57 93 64 86"/>'
   },
+  /* Traditional guidance per planet and per planetary day, used by the Foresee planner. */
+  guide: {
+    Sun:     { doText: 'Lead, present to decision-makers, start important work', avoid: 'Ego clashes, overcommitting' },
+    Moon:    { doText: 'Routine tasks, follow-ups, rest, family', avoid: 'Final decisions when tired, big commitments' },
+    Mars:    { doText: 'Hard physical or site work, urgent pushes, training', avoid: 'Arguments, rash signing' },
+    Mercury: { doText: 'Documents, tenders, emails, calls, study, trade', avoid: 'Skipping the checking, small errors slip in' },
+    Jupiter: { doText: 'Approvals, funding, legal matters, partnerships, learning', avoid: 'Overpromising, overspending' },
+    Venus:   { doText: 'Negotiate, build relationships, creative and finishing work', avoid: 'Conflict, heavy confrontation' },
+    Saturn:  { doText: 'Planning, audits, discipline, long-term structure', avoid: 'Rushing new ventures, shortcuts' }
+  },
+  dayTheme: {
+    Sun:     'Day of authority and visibility: lead, present, decide.',
+    Moon:    'Day of rhythm and people: routines, follow-ups, home and care.',
+    Mars:    'Day of action: push the hard tasks and site work, keep tempers cool.',
+    Mercury: 'Day of information: documents, tenders, contracts, calls and study.',
+    Jupiter: 'Day of growth: approvals, funding, partnerships and bigger decisions.',
+    Venus:   'Day of harmony: negotiate, build relationships, finish with polish.',
+    Saturn:  'Day of structure: plan, audit and finish long jobs; avoid rushing new ventures.'
+  },
+  /* What you want to do, and how well each planet's hour suits it (0 low .. 4 strong).
+     An hour of the same planet as the day's ruler gets +1 (up to 5, "Peak"). */
+  intents: {
+    work:      { label: 'Leadership and decisions',      scores: { Sun: 4, Jupiter: 3, Saturn: 2, Mercury: 2, Venus: 1, Mars: 1, Moon: 0 } },
+    docs:      { label: 'Tenders, documents and calls',  scores: { Mercury: 4, Jupiter: 2, Sun: 2, Saturn: 2, Venus: 1, Moon: 1, Mars: 0 } },
+    money:     { label: 'Money and growth',              scores: { Jupiter: 4, Sun: 3, Venus: 2, Mercury: 2, Saturn: 1, Moon: 1, Mars: 0 } },
+    negotiate: { label: 'Negotiation and relationships', scores: { Venus: 4, Jupiter: 3, Mercury: 2, Sun: 2, Moon: 1, Saturn: 0, Mars: 0 } },
+    hard:      { label: 'Hard work and site action',     scores: { Mars: 4, Saturn: 3, Sun: 2, Mercury: 1, Jupiter: 1, Venus: 0, Moon: 0 } },
+    study:     { label: 'Study and long-term planning',  scores: { Mercury: 4, Saturn: 3, Jupiter: 2, Moon: 1, Sun: 1, Venus: 1, Mars: 0 } },
+    rest:      { label: 'Rest and home',                 scores: { Moon: 4, Venus: 3, Jupiter: 1, Sun: 1, Saturn: 0, Mercury: 0, Mars: 0 } }
+  },
   /* name, latitude, longitude (east +), IANA time zone */
   cities: [
     ['Iligan City, PH', 8.2280, 124.2452, 'Asia/Manila'],

@@ -2,6 +2,13 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.2.0 — 4 Dec 2026
+
+- The sides now show all the other six planets ahead: the next three on the left and the three after them on the right, each with its start time.
+- New Foresee planner (calendar button, top right): a strategic plan for tomorrow, today, the next 3 or 7 days, or any date range up to 14 days.
+- Choose what you want to do (leadership, tenders and documents, money, negotiation, hard work, study, rest) and Foresee lists the best windows of each day, with a 24-hour strip, a Do / Go easy hint for every hour and a day theme.
+- Hours that match the planet of the day score highest (Peak). Copy this plan puts the whole plan on the clipboard for a message or note.
+
 ## v1.1.0 — 2 Dec 2026
 
 - Refresh button (top right, next to the location button): fetches the newest version of the app, then reloads.
