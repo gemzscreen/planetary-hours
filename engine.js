@@ -65,6 +65,38 @@
     return out;
   }
 
+  /* The whole 24-hour plan that starts at sunrise on civil date o = {y,m,d}: 12 day hours, then 12 night hours
+     up to the next sunrise. Each hour: n (1-24), planet, night, start, end. */
+  function dayPlan(o, lat, lon) {
+    var e = sunEvents(o.y, o.m, o.d, lat, lon), nx = shiftDay(o, 1), n = sunEvents(nx.y, nx.m, nx.d, lat, lon);
+    var wd = weekday(o), ruler = D.dayRuler[wd], base = D.chaldean.indexOf(ruler);
+    var dl = (e.set - e.rise) / 12, nl = (n.rise - e.set) / 12, hours = [];
+    for (var i = 0; i < 24; i++) {
+      var night = i >= 12, k = night ? i - 12 : i;
+      var st = night ? e.set + k * nl : e.rise + k * dl, len = night ? nl : dl;
+      hours.push({ n: i + 1, planet: D.chaldean[(base + i) % 7], night: night, start: st, end: st + len });
+    }
+    return { y: o.y, m: o.m, d: o.d, weekday: wd, ruler: ruler, rise: e.rise, set: e.set, nextRise: n.rise, polar: e.polar || n.polar, hours: hours };
+  }
+
+  /* How well an hour of `planet` suits an intent (0..5). Same planet as the day's ruler adds 1 (only if it already helps). */
+  function hourScore(planet, ruler, intentKey) {
+    var s = D.intents[intentKey].scores[planet] || 0;
+    return (planet === ruler && s > 0) ? Math.min(5, s + 1) : s;
+  }
+  function ratingOf(score) { return score >= 5 ? 'Peak' : score >= 4 ? 'Strong' : score >= 3 ? 'Good' : score >= 2 ? 'Fair' : 'Low'; }
+
+  /* The best hours of a day plan for an intent (score 3 or more), strongest first, earliest first on ties.
+     With fromMs, hours that have already ended are left out. */
+  function bestWindows(plan, intentKey, count, fromMs) {
+    return plan.hours
+      .filter(function (h) { return !fromMs || h.end > fromMs; })
+      .map(function (h) { return { hour: h, score: hourScore(h.planet, plan.ruler, intentKey) }; })
+      .filter(function (x) { return x.score >= 3; })
+      .sort(function (a, b) { return b.score - a.score || a.hour.start - b.hour.start; })
+      .slice(0, count);
+  }
+
   /* Fade: ease in over the first 10 % of the hour, hold, ease out over the last 15 %. Returns 0.03 .. 1. */
   function smooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function fadeAmount(p) { return 0.03 + 0.97 * smooth(0, 0.10, p) * (1 - smooth(0.85, 1, p)); }
@@ -74,6 +106,6 @@
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(/ /g, ' ');
   }
 
-  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, fadeAmount: fadeAmount, fmt12: fmt12 };
+  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, shiftDay: shiftDay, weekday: weekday, fadeAmount: fadeAmount, fmt12: fmt12 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PH = api;
 })(typeof window !== 'undefined' ? window : globalThis);

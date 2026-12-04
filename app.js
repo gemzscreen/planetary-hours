@@ -42,7 +42,7 @@
     renderSides(h);
   }
 
-  /* ---- upcoming hours on the sides: left = next hour, right = the two after it ---- */
+  /* ---- upcoming hours on the sides: left = the next three, right = the three after them (the other six planets) ---- */
   var sideKey = null, nextEl = null;
   function miniEl(u) {
     var d = document.createElement('div'), time = PH.fmt12(u.start, loc.tz);
@@ -58,10 +58,12 @@
     var key = [h.start, loc.lat, loc.lon, loc.tz].join('|');
     if (key !== sideKey) {
       sideKey = key;
-      var up = PH.upcomingHours(nowMs(), loc.lat, loc.lon, loc.tz, 3);
+      var up = PH.upcomingHours(nowMs(), loc.lat, loc.lon, loc.tz, 6);
       var L = $('sideL'), R = $('sideR'); L.innerHTML = ''; R.innerHTML = '';
-      L.appendChild(sideCap('Next')); nextEl = miniEl(up[0]); L.appendChild(nextEl);
-      R.appendChild(sideCap('Later')); R.appendChild(miniEl(up[1])); R.appendChild(miniEl(up[2]));
+      L.appendChild(sideCap('Next'));
+      up.slice(0, 3).forEach(function (u, i) { var el = miniEl(u); if (!i) nextEl = el; L.appendChild(el); });
+      R.appendChild(sideCap('Later'));
+      up.slice(3, 6).forEach(function (u) { R.appendChild(miniEl(u)); });
     }
     /* the next planet grows a little brighter as the current hour closes */
     var k = Math.min(1, Math.max(0, (h.progress - 0.7) / 0.3));
@@ -112,7 +114,9 @@
   ['lat', 'lon'].forEach(function (id) { $(id).addEventListener('input', function () { $('city').value = 'custom'; }); });
   $('gear').addEventListener('click', function () { syncFields(); $('msg').textContent = ''; $('sheet').classList.add('open'); });
   $('sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') $('sheet').classList.remove('open'); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('sheet').classList.remove('open'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') Array.prototype.forEach.call(document.querySelectorAll('.sheet.open'), function (x) { x.classList.remove('open'); });
+  });
 
   $('geo').addEventListener('click', function () {
     var msg = $('msg'); msg.textContent = 'Asking your device for its location…';
@@ -184,6 +188,8 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
+
+  window.PH_APP = { getLoc: function () { return loc; }, nowMs: nowMs };
 
   fillSettings(); syncFields(); tick();
   setInterval(tick, 1000);

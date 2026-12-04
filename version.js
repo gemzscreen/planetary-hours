@@ -2,8 +2,14 @@
    VERSION (file) is the single source of truth; keep APP.version, the first CHANGELOG entry,
    the version button in index.html and sw.js in step with:  node scripts/version.mjs bump x.y.z
    then add the new entry at the top of CHANGELOG, run  node scripts/version.mjs changelog  and  check. */
-var APP = { name: 'Planetary Hours', version: '1.1.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
+var APP = { name: 'Planetary Hours', version: '1.2.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
 var CHANGELOG = [
+  { v:'1.2.0', date:'4 Dec 2026', items:[
+    'The sides now show all the other six planets ahead: the next three on the left and the three after them on the right, each with its start time.',
+    'New Foresee planner (calendar button, top right): a strategic plan for tomorrow, today, the next 3 or 7 days, or any date range up to 14 days.',
+    'Choose what you want to do (leadership, tenders and documents, money, negotiation, hard work, study, rest) and Foresee lists the best windows of each day, with a 24-hour strip, a Do / Go easy hint for every hour and a day theme.',
+    'Hours that match the planet of the day score highest (Peak). Copy this plan puts the whole plan on the clipboard for a message or note.'
+  ]},
   { v:'1.1.0', date:'2 Dec 2026', items:[
     'Refresh button (top right, next to the location button): fetches the newest version of the app, then reloads.',
     'Upcoming hours on the sides, kept quiet: the next planet on the left and the two after it on the right, each with its start time. The next one glows a little brighter as the current hour closes.'

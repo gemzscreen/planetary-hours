@@ -2,7 +2,7 @@
 global.window = {};
 require('../data.js');
 const D = window.PH_DATA;
-const { sunEvents, planetaryHour, upcomingHours, fadeAmount, fmt12, localYMD } = require('../engine.js');
+const { sunEvents, planetaryHour, upcomingHours, dayPlan, hourScore, ratingOf, bestWindows, shiftDay, weekday, fadeAmount, fmt12, localYMD } = require('../engine.js');
 let fail = 0, n = 0;
 const ok = (name, cond, detail) => { n++; if (!cond) { fail++; console.error(`FAIL ${name}${detail ? '\n   ' + detail : ''}`); } };
 const eq = (name, got, want) => ok(name, got === want, `got: ${got}\n   want: ${want}`);
@@ -97,6 +97,41 @@ eq('Manila is already 3 Dec', `${d.y}-${d.m}-${d.d}`, '2026-12-3');
   ok(`upcoming order and contiguity (${s})`, good);
 });
 eq('upcoming after Mercury hour 1 is Moon then Saturn', upcomingHours(iso('2026-12-02T06:00:00+08:00'), ...IL, 2).map(u => u.planet).join(','), 'Moon,Saturn');
+
+// 8c. Day plan: 24 contiguous hours, Chaldean order, agrees with planetaryHour(), ends at the next sunrise
+[[{ y: 2026, m: 12, d: 2 }, IL], [{ y: 2026, m: 12, d: 5 }, IL], [{ y: 2026, m: 6, d: 21 }, [51.5072, -0.1276, 'Europe/London']], [{ y: 2026, m: 12, d: 6 }, [-33.8688, 151.2093, 'Australia/Sydney']]].forEach(([o, loc]) => {
+  const p = dayPlan(o, loc[0], loc[1]), tag = `${o.y}-${o.m}-${o.d} ${loc[2]}`;
+  eq(`dayPlan 24 hours ${tag}`, p.hours.length, 24);
+  eq(`dayPlan day ruler ${tag}`, p.ruler, D.dayRuler[weekday(o)]);
+  eq(`dayPlan first hour is the ruler ${tag}`, p.hours[0].planet, p.ruler);
+  let good = true;
+  p.hours.forEach((h, i) => {
+    if (i && (Math.abs(h.start - p.hours[i - 1].end) > 1 || h.planet !== D.chaldean[(D.chaldean.indexOf(p.hours[i - 1].planet) + 1) % 7])) good = false;
+    const mid = (h.start + h.end) / 2, ph = planetaryHour(mid, loc[0], loc[1], loc[2]);
+    if (ph.planet !== h.planet || ph.night !== h.night) good = false;
+  });
+  ok(`dayPlan contiguous, ordered and matches planetaryHour ${tag}`, good);
+  near(`dayPlan first hour starts at sunrise ${tag}`, p.hours[0].start, p.rise, 1);
+  near(`dayPlan 12th day hour ends at sunset ${tag}`, p.hours[11].end, p.set, 1);
+  near(`dayPlan last hour ends at the next sunrise ${tag}`, p.hours[23].end, p.nextRise, 1);
+});
+const w2 = dayPlan({ y: 2026, m: 12, d: 2 }, IL[0], IL[1]);
+eq('Wed 2 Dec hours 1-7', w2.hours.slice(0, 7).map(h => h.planet).join(','), 'Mercury,Moon,Saturn,Jupiter,Mars,Sun,Venus');
+eq('Wed 2 Dec night starts with Sun', w2.hours[12].planet, 'Sun');
+eq('shiftDay over month end', JSON.stringify(shiftDay({ y: 2026, m: 12, d: 31 }, 1)), JSON.stringify({ y: 2027, m: 1, d: 1 }));
+
+// 8d. Scoring and best windows
+eq('Mercury hour on Mercury day is Peak for documents', ratingOf(hourScore('Mercury', 'Mercury', 'docs')), 'Peak');
+eq('Mercury hour on another day is Strong for documents', ratingOf(hourScore('Mercury', 'Sun', 'docs')), 'Strong');
+eq('Moon hour on Moon day gets no bonus for leadership (base 0)', hourScore('Moon', 'Moon', 'work'), 0);
+eq('Mars is Low for rest', ratingOf(hourScore('Mars', 'Sun', 'rest')), 'Low');
+Object.keys(D.intents).forEach(k => ok('intent ' + k + ' scores all 7 planets', D.chaldean.every(pl => typeof D.intents[k].scores[pl] === 'number')));
+D.chaldean.forEach(pl => ok('guide for ' + pl, D.guide[pl].doText && D.guide[pl].avoid && D.dayTheme[pl]));
+const bw = bestWindows(w2, 'docs', 3);
+ok('best windows: at most 3, all score >= 3, strongest first', bw.length <= 3 && bw.length > 0 && bw.every(x => x.score >= 3) && bw.every((x, i) => !i || bw[i - 1].score >= x.score));
+eq('best window for documents on Wednesday is a Mercury hour', bw[0].hour.planet, 'Mercury');
+const late = bestWindows(w2, 'docs', 10, w2.hours[11].end);
+ok('best windows skip hours already ended', late.every(x => x.hour.end > w2.hours[11].end));
 
 // 9. Every planet has a colour, a trait line and a symbol
 D.chaldean.forEach(p => ok('data for ' + p, D.planets[p] && D.planets[p].color && D.planets[p].trait && D.glyphs[p]));

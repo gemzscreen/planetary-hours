@@ -8,6 +8,9 @@ An installable app that shows the current **planetary hour** for your location: 
 - The first hour of each day belongs to the weekday's ruler, then the planets follow the Chaldean order: Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon.
 - Times are shown in **12-hour** format (AM / PM).
 - Pick a city or type your coordinates and time zone. **Preview the fade** plays through the hours at 20 seconds each.
+- The sides show the **six hours ahead** (the other six planets): the next three on the left, the three after them on the right.
+- **Foresee** (calendar button, top right): a strategic plan for tomorrow, today, the next 3 or 7 days, or any date range up to 14 days. Pick what you want to do (leadership, tenders and documents, money, negotiation, hard work, study, rest) and it lists the best windows of each day, a 24-hour strip, a *Do / Go easy* hint for every hour and a theme for the day. An hour of the same planet as the day's ruler scores highest (*Peak*). **Copy this plan** puts it on the clipboard. The planet associations are traditional, a planning aid and not a prediction; they live in `data.js` (`intents`, `guide`, `dayTheme`) if you want to tune them.
+- **Refresh** button (top right) fetches the newest version of the app, then reloads.
 - Optional **keep the screen awake** for use as a desk display.
 
 ## 1. Put it online (free, one time)
@@ -38,7 +41,7 @@ Open it once, tap the pin icon at the top right and choose your city. It remembe
 
 ## 4. Files
 
-`index.html` (UI + security policy) · `app.js` (interface) · `engine.js` (sunrise/sunset, hour lookup, fade, 12-hour time) · `data.js` (planets, symbols, cities) · `version.js` · `sw.js` (offline cache `ph-X.Y.Z`) · `fonts/` (self-hosted, SIL Open Font License) · `icons/` · `test/t_engine.js` · `scripts/version.mjs`.
+`index.html` (UI + security policy) · `app.js` (interface) · `plan.js` (Foresee planner) · `engine.js` (sunrise/sunset, hour lookup, fade, 12-hour time) · `data.js` (planets, symbols, cities) · `version.js` · `sw.js` (offline cache `ph-X.Y.Z`) · `fonts/` (self-hosted, SIL Open Font License) · `icons/` · `test/t_engine.js` · `scripts/version.mjs`.
 
 **Accuracy:** sunrise and sunset use the NOAA solar equations (about 1 minute), checked against an independent library for five cities. Near the poles in midwinter or midsummer, where the sun does not rise or set, the app falls back to 12 + 12 equal hours around solar noon and says so on screen.
 
