@@ -215,6 +215,7 @@
     if (k === barKey) return; barKey = k;
     var nx = c.i < 23 ? c.plan.hours[c.i + 1] : null;
     $('gbarIcon').innerHTML = ''; $('gbarIcon').appendChild(glyph(h.planet));
+    $('hubBackIcon').innerHTML = ''; $('hubBackIcon').appendChild(glyph(h.planet));
     $('gbarLine').textContent = 'Good for: ' + good(h.planet, c.plan.ruler) + (nx ? '  ·  Next: ' + nx.planet + ' ' + fmt(nx.start) : '') + (open ? '  ·  ' + open + (open > 1 ? ' tasks' : ' task') : '');
   }
 

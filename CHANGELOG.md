@@ -2,6 +2,11 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.3.2 — 9 Dec 2026
+
+- Fixed: the Back to the planet button did nothing on the first open after an update, because the phone kept the old script. Scripts now carry the version, so an update always loads them fresh.
+- Redesigned the way back: a small glowing Planet view pill with the current planet, over a soft fade at the bottom of the guide.
+
 ## v1.3.1 — 9 Dec 2026
 
 - Easier way back from the Day Guide: a Back to the planet button at the bottom of the screen, within thumb reach.

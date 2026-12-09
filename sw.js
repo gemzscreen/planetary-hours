@@ -1,7 +1,9 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.3.1";
+const VERSION = "ph-1.3.2";
 const SHELL_CACHE = "ph-shell-" + VERSION;
-const SHELL = ["./", "index.html", "app.js", "engine.js", "data.js", "plan.js", "guide.js", "version.js", "manifest.webmanifest",
+// scripts are cached as name.js?v=X.Y.Z, exactly as index.html loads them
+const SCRIPTS = ["app.js", "engine.js", "data.js", "plan.js", "guide.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
+const SHELL = ["./", "index.html", ...SCRIPTS, "manifest.webmanifest",
   "fonts/cormorant-garamond-latin-300-normal.woff2", "fonts/cormorant-garamond-latin-400-normal.woff2",
   "fonts/jost-latin-300-normal.woff2", "fonts/jost-latin-400-normal.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
@@ -28,11 +30,12 @@ self.addEventListener("fetch", (e) => {
     }).catch(() => caches.match("index.html", { ignoreSearch: true })));
     return;
   }
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => {
+  // scripts are loaded as name.js?v=X.Y.Z, so a new version never runs with an old cached script
+  e.respondWith(caches.match(req, { ignoreSearch: !url.searchParams.has("v") }).then((hit) => {
     if (hit) return hit;
     return fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
       return res;
-    });
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((any) => any || Response.error()));
   }));
 });
