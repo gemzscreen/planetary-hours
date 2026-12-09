@@ -230,12 +230,24 @@
     if (t === 'ahead' && window.PH_PLAN) window.PH_PLAN.open();
     if (t === 'settings') { APP.syncFields(); $('msg').textContent = ''; syncSettings(); }
   }
-  function openHub(t) { $('hub').classList.add('open'); $('hub').scrollTop = 0; show(t || 'today'); }
-  function closeHub() { $('hub').classList.remove('open'); }
+  /* Opening the guide adds a history step, so the phone's Back button (or a browser Back) returns to the planet. */
+  function isOpen() { return $('hub').classList.contains('open'); }
+  function hideHub() { $('hub').classList.remove('open'); barKey = null; renderBar(); }
+  function openHub(t) {
+    if (!isOpen()) { try { history.pushState({ ph: 'hub' }, ''); } catch (e) {} }
+    $('hub').classList.add('open'); $('hub').scrollTop = 0; show(t || 'today');
+  }
+  function closeHub() {
+    if (!isOpen()) return;
+    if (history.state && history.state.ph === 'hub') { try { history.back(); return; } catch (e) {} }
+    hideHub();
+  }
+  window.addEventListener('popstate', function () { if (isOpen()) hideHub(); });
 
   $('gbar').addEventListener('click', function () { openHub('today'); });
   $('gear').addEventListener('click', function () { openHub('settings'); });
   $('hubClose').addEventListener('click', closeHub);
+  $('hubBack').addEventListener('click', closeHub);
   window.addEventListener('ph-close-hub', closeHub);
   document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.getAttribute && e.target.getAttribute('data-tab'); if (t) { $('hub').scrollTop = 0; show(t); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('hub').classList.contains('open')) closeHub(); });
@@ -243,8 +255,18 @@
 
   /* swipe up on the planet screen opens the guide */
   var y0 = null;
-  document.addEventListener('touchstart', function (e) { y0 = $('hub').classList.contains('open') ? null : e.touches[0].clientY; }, { passive: true });
-  document.addEventListener('touchend', function (e) { if (y0 != null && y0 - e.changedTouches[0].clientY > 70) openHub('today'); y0 = null; }, { passive: true });
+  /* and swipe down from the top of the guide (when it is scrolled to the top) closes it */
+  var x0 = null, top0 = false;
+  document.addEventListener('touchstart', function (e) {
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; top0 = isOpen() && $('hub').scrollTop <= 0;
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (y0 == null) return;
+    var dy = e.changedTouches[0].clientY - y0, dx = Math.abs(e.changedTouches[0].clientX - x0);
+    if (!isOpen() && dy < -70 && dx < 80) openHub('today');
+    else if (isOpen() && top0 && dy > 90 && dx < 80) closeHub();
+    y0 = null;
+  }, { passive: true });
 
   $('gFilter').addEventListener('click', function (e) {
     var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;

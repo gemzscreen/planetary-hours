@@ -2,8 +2,12 @@
    VERSION (file) is the single source of truth; keep APP.version, the first CHANGELOG entry,
    the version button in index.html and sw.js in step with:  node scripts/version.mjs bump x.y.z
    then add the new entry at the top of CHANGELOG, run  node scripts/version.mjs changelog  and  check. */
-var APP = { name: 'Planetary Hours', version: '1.3.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
+var APP = { name: 'Planetary Hours', version: '1.3.1', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
 var CHANGELOG = [
+  { v:'1.3.1', date:'9 Dec 2026', items:[
+    'Easier way back from the Day Guide: a Back to the planet button at the bottom of the screen, within thumb reach.',
+    'The phone\'s Back button (and swipe down from the top of the guide) also returns to the planet.'
+  ]},
   { v:'1.3.0', date:'9 Dec 2026', items:[
     'Foresee grows into the Day Guide, a guide through the whole day. Open it from the Guide bar at the bottom of the screen, or swipe up.',
     'Today tab: the Now card (current planet, time left, what the hour is good for, Do and Go easy), Next up with a countdown, and a timeline of all 24 hours from sunrise with sunrise and sunset marked, a moving now line and Peak hours starred.',
