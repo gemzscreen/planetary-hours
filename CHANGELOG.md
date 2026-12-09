@@ -2,6 +2,16 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.3.0 — 9 Dec 2026
+
+- Foresee grows into the Day Guide, a guide through the whole day. Open it from the Guide bar at the bottom of the screen, or swipe up.
+- Today tab: the Now card (current planet, time left, what the hour is good for, Do and Go easy), Next up with a countdown, and a timeline of all 24 hours from sunrise with sunrise and sunset marked, a moving now line and Peak hours starred.
+- Every hour lists what it is good for (for example Documents & calls, Study), or filter the timeline by one focus to see its rating.
+- My tasks: add the day's jobs with their kind, and the guide finds the best hour for each, pins it on the timeline and says when now is a good time. Unfinished tasks carry over to the next day. Saved on this device only.
+- Plan ahead tab: the Foresee planner for tomorrow, the next 3 or 7 days, or any date range up to 14 days.
+- Settings tab (gear button): choose the start screen (the planet or the Day Guide), alerts, location, keep awake and install.
+- Alerts: an on-screen alert and soft chime when a Peak hour or a task's best hour starts, and a system notification when the app is in the background. They work while the app is open.
+
 ## v1.2.0 — 4 Dec 2026
 
 - The sides now show all the other six planets ahead: the next three on the left and the three after them on the right, each with its start time.

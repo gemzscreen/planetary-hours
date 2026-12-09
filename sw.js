@@ -1,7 +1,7 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.2.0";
+const VERSION = "ph-1.3.0";
 const SHELL_CACHE = "ph-shell-" + VERSION;
-const SHELL = ["./", "index.html", "app.js", "engine.js", "data.js", "plan.js", "version.js", "manifest.webmanifest",
+const SHELL = ["./", "index.html", "app.js", "engine.js", "data.js", "plan.js", "guide.js", "version.js", "manifest.webmanifest",
   "fonts/cormorant-garamond-latin-300-normal.woff2", "fonts/cormorant-garamond-latin-400-normal.woff2",
   "fonts/jost-latin-300-normal.woff2", "fonts/jost-latin-400-normal.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];

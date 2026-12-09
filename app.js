@@ -112,11 +112,6 @@
     $('lat').value = c[1]; $('lon').value = c[2]; $('tz').value = c[3];
   });
   ['lat', 'lon'].forEach(function (id) { $(id).addEventListener('input', function () { $('city').value = 'custom'; }); });
-  $('gear').addEventListener('click', function () { syncFields(); $('msg').textContent = ''; $('sheet').classList.add('open'); });
-  $('sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet') $('sheet').classList.remove('open'); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') Array.prototype.forEach.call(document.querySelectorAll('.sheet.open'), function (x) { x.classList.remove('open'); });
-  });
 
   $('geo').addEventListener('click', function () {
     var msg = $('msg'); msg.textContent = 'Asking your device for its location…';
@@ -137,13 +132,15 @@
     var ci = $('city').value;
     loc = { name: ci === 'custom' ? lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°' : D.cities[+ci][0], lat: lat, lon: lon, tz: $('tz').value };
     try { localStorage.setItem('ph-loc', JSON.stringify(loc)); } catch (e) {}
-    stopDemo(); shown = null; tick();
-    $('sheet').classList.remove('open');
+    stopDemo(); shown = null; sideKey = null; tick();
+    $('msg').textContent = 'Saved: ' + loc.name + '.';
+    try { window.dispatchEvent(new Event('ph-loc')); } catch (e) {}
   });
   function stopDemo() { demo = null; document.body.classList.remove('demo'); shown = null; }
   $('demo').addEventListener('click', function () {
     demo = { t0: Date.now(), real0: Date.now() }; document.body.classList.add('demo'); shown = null;
-    $('sheet').classList.remove('open'); tick();
+    try { window.dispatchEvent(new Event('ph-close-hub')); } catch (e) {}
+    tick();
   });
   $('demoBadge').addEventListener('click', function () { stopDemo(); tick(); });
 
@@ -189,7 +186,7 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 
-  window.PH_APP = { getLoc: function () { return loc; }, nowMs: nowMs };
+  window.PH_APP = { getLoc: function () { return loc; }, nowMs: nowMs, syncFields: syncFields, isDemo: function () { return !!demo; } };
 
   fillSettings(); syncFields(); tick();
   setInterval(tick, 1000);

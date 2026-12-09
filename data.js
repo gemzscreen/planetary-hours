@@ -45,13 +45,13 @@ window.PH_DATA = {
   /* What you want to do, and how well each planet's hour suits it (0 low .. 4 strong).
      An hour of the same planet as the day's ruler gets +1 (up to 5, "Peak"). */
   intents: {
-    work:      { label: 'Leadership and decisions',      scores: { Sun: 4, Jupiter: 3, Saturn: 2, Mercury: 2, Venus: 1, Mars: 1, Moon: 0 } },
-    docs:      { label: 'Tenders, documents and calls',  scores: { Mercury: 4, Jupiter: 2, Sun: 2, Saturn: 2, Venus: 1, Moon: 1, Mars: 0 } },
-    money:     { label: 'Money and growth',              scores: { Jupiter: 4, Sun: 3, Venus: 2, Mercury: 2, Saturn: 1, Moon: 1, Mars: 0 } },
-    negotiate: { label: 'Negotiation and relationships', scores: { Venus: 4, Jupiter: 3, Mercury: 2, Sun: 2, Moon: 1, Saturn: 0, Mars: 0 } },
-    hard:      { label: 'Hard work and site action',     scores: { Mars: 4, Saturn: 3, Sun: 2, Mercury: 1, Jupiter: 1, Venus: 0, Moon: 0 } },
-    study:     { label: 'Study and long-term planning',  scores: { Mercury: 4, Saturn: 3, Jupiter: 2, Moon: 1, Sun: 1, Venus: 1, Mars: 0 } },
-    rest:      { label: 'Rest and home',                 scores: { Moon: 4, Venus: 3, Jupiter: 1, Sun: 1, Saturn: 0, Mercury: 0, Mars: 0 } }
+    work:      { label: 'Leadership and decisions', short: 'Leadership',      scores: { Sun: 4, Jupiter: 3, Saturn: 2, Mercury: 2, Venus: 1, Mars: 1, Moon: 0 } },
+    docs:      { label: 'Tenders, documents and calls', short: 'Documents & calls',  scores: { Mercury: 4, Jupiter: 2, Sun: 2, Saturn: 2, Venus: 1, Moon: 1, Mars: 0 } },
+    money:     { label: 'Money and growth', short: 'Money',              scores: { Jupiter: 4, Sun: 3, Venus: 2, Mercury: 2, Saturn: 1, Moon: 1, Mars: 0 } },
+    negotiate: { label: 'Negotiation and relationships', short: 'Negotiation', scores: { Venus: 4, Jupiter: 3, Mercury: 2, Sun: 2, Moon: 1, Saturn: 0, Mars: 0 } },
+    hard:      { label: 'Hard work and site action', short: 'Hard work',     scores: { Mars: 4, Saturn: 3, Sun: 2, Mercury: 1, Jupiter: 1, Venus: 0, Moon: 0 } },
+    study:     { label: 'Study and long-term planning', short: 'Study & planning',  scores: { Mercury: 4, Saturn: 3, Jupiter: 2, Moon: 1, Sun: 1, Venus: 1, Mars: 0 } },
+    rest:      { label: 'Rest and home', short: 'Rest & home',                 scores: { Moon: 4, Venus: 3, Jupiter: 1, Sun: 1, Saturn: 0, Mercury: 0, Mars: 0 } }
   },
   /* name, latitude, longitude (east +), IANA time zone */
   cities: [

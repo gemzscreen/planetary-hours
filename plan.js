@@ -1,4 +1,4 @@
-/* Planetary Hours - Foresee: a strategic plan for one day or a date range.
+/* Planetary Hours - Plan ahead (the Foresee planner, now a tab of the Day Guide): a strategic plan for one day or a date range.
    Uses engine.js for the hours and scoring, data.js for the guidance, app.js (PH_APP) for the saved location. */
 (function () {
   'use strict';
@@ -120,12 +120,9 @@
       try { var sv = localStorage.getItem('ph-focus'); if (sv && D.intents[sv]) f.value = sv; } catch (e) {}
       quick('tomorrow');
     } else render();
-    $('planSheet').classList.add('open');
   }
 
-  $('planBtn').addEventListener('click', open);
-  $('planClose').addEventListener('click', function () { $('planSheet').classList.remove('open'); });
-  $('planSheet').addEventListener('click', function (e) { if (e.target.id === 'planSheet') $('planSheet').classList.remove('open'); });
+  window.PH_PLAN = { open: open };
   $('pQuick').addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) quick(q); });
   ['pFrom', 'pTo'].forEach(function (id) {
     $(id).addEventListener('change', function () {

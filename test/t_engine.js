@@ -2,7 +2,7 @@
 global.window = {};
 require('../data.js');
 const D = window.PH_DATA;
-const { sunEvents, planetaryHour, upcomingHours, dayPlan, hourScore, ratingOf, bestWindows, shiftDay, weekday, fadeAmount, fmt12, localYMD } = require('../engine.js');
+const { sunEvents, planetaryHour, upcomingHours, dayPlan, hourScore, ratingOf, bestWindows, currentDayYMD, hourIndex, goodFor, shiftDay, weekday, fadeAmount, fmt12, localYMD } = require('../engine.js');
 let fail = 0, n = 0;
 const ok = (name, cond, detail) => { n++; if (!cond) { fail++; console.error(`FAIL ${name}${detail ? '\n   ' + detail : ''}`); } };
 const eq = (name, got, want) => ok(name, got === want, `got: ${got}\n   want: ${want}`);
@@ -132,6 +132,22 @@ ok('best windows: at most 3, all score >= 3, strongest first', bw.length <= 3 &&
 eq('best window for documents on Wednesday is a Mercury hour', bw[0].hour.planet, 'Mercury');
 const late = bestWindows(w2, 'docs', 10, w2.hours[11].end);
 ok('best windows skip hours already ended', late.every(x => x.hour.end > w2.hours[11].end));
+
+// 8e. Day Guide helpers
+eq('before sunrise the guide day is yesterday', JSON.stringify(currentDayYMD(iso('2026-12-03T03:00:00+08:00'), ...IL)), JSON.stringify({ y: 2026, m: 12, d: 2 }));
+eq('after sunrise the guide day is today', JSON.stringify(currentDayYMD(iso('2026-12-03T09:00:00+08:00'), ...IL)), JSON.stringify({ y: 2026, m: 12, d: 3 }));
+eq('late evening is still today', JSON.stringify(currentDayYMD(iso('2026-12-03T23:30:00+08:00'), ...IL)), JSON.stringify({ y: 2026, m: 12, d: 3 }));
+['2026-12-02T03:00:00+08:00', '2026-12-02T10:00:00+08:00', '2026-12-02T21:00:00+08:00', '2026-12-05T05:41:00+08:00'].forEach(s => {
+  const t = iso(s), p = dayPlan(currentDayYMD(t, ...IL), IL[0], IL[1]), i = hourIndex(p, t), ph = planetaryHour(t, ...IL);
+  ok('hourIndex finds the hour at ' + s, i >= 0 && p.hours[i].planet === ph.planet && Math.abs(p.hours[i].start - ph.start) < 2);
+});
+eq('hourIndex outside the plan', hourIndex(w2, w2.hours[0].start - 1), -1);
+const gfM = goodFor('Mercury', 'Mercury');
+eq('Mercury hour on Mercury day is good for documents then study, both Peak', gfM.slice(0, 2).map(x => x.key + x.score).join(','), 'docs5,study5');
+eq('Mars hour is good for hard work only', goodFor('Mars', 'Sun').map(x => x.key).join(','), 'hard');
+D.chaldean.forEach(pl => ok('every planet is good for something: ' + pl, goodFor(pl, 'Sun').length > 0));
+eq('goodFor with min 5 on a non-ruler day is empty', goodFor('Venus', 'Sun', 5).length, 0);
+Object.keys(D.intents).forEach(k => ok('intent ' + k + ' has a short label', !!D.intents[k].short));
 
 // 9. Every planet has a colour, a trait line and a symbol
 D.chaldean.forEach(p => ok('data for ' + p, D.planets[p] && D.planets[p].color && D.planets[p].trait && D.glyphs[p]));
