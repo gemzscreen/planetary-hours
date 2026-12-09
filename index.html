@@ -145,7 +145,10 @@ button.ver{background:none;border:1px solid #ffffff2a;border-radius:99px;color:#
 .gbar .chev{font-size:20px;color:#ffffff80;line-height:1}
 .hub{position:absolute;inset:0;z-index:6;background:#05060a;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .hub.open{display:block}
-.hubin{width:min(780px,100%);margin:0 auto;padding:0 16px max(28px,env(safe-area-inset-bottom))}
+.hubin{width:min(780px,100%);margin:0 auto;padding:0 16px calc(max(14px,env(safe-area-inset-bottom)) + 78px)}
+.hubback{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:7;width:min(520px,calc(100% - 28px));padding:14px 16px;border-radius:16px;border:1px solid #ffb62788;background:#141720f2;color:var(--ink);font:inherit;font-size:14.5px;letter-spacing:.06em;cursor:pointer;box-shadow:0 -6px 30px #05060a;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hubback span{color:#ffb627;font-size:18px;margin-right:6px;vertical-align:-1px}
+.hubback:hover,.hubback:focus-visible{border-color:#ffb627;outline:none}
 .hubtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 0 12px;background:#05060a}
 .tabs{flex:1;display:flex;gap:4px;background:#ffffff0a;border:1px solid #ffffff17;border-radius:99px;padding:4px}
 .tab{flex:1;border:0;background:none;color:#ffffffa8;font:inherit;font-size:13.5px;letter-spacing:.04em;padding:9px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
@@ -349,13 +352,14 @@ button.ver{background:none;border:1px solid #ffffff2a;border-radius:99px;color:#
           <p class="hint">Install: on Windows or Mac use Chrome or Edge and choose the install icon in the address bar, then pin it to the taskbar. On Android use Chrome &rarr; Install app. On iPhone use Safari &rarr; Share &rarr; Add to Home Screen.</p>
         </section>
 
-        <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.3.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
+        <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.3.1</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
           <div class="news" id="news"></div>
         </div>
       </div>
     </div>
+    <button class="hubback" id="hubBack" aria-label="Back to the planet"><span aria-hidden="true">&#8964;</span> Back to the planet</button>
   </section>
-  <span id="brandVer" hidden>v1.3.0</span>
+  <span id="brandVer" hidden>v1.3.1</span>
 
   <script src="data.js"></script>
   <script src="engine.js"></script>

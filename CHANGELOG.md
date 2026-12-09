@@ -2,6 +2,11 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.3.1 — 9 Dec 2026
+
+- Easier way back from the Day Guide: a Back to the planet button at the bottom of the screen, within thumb reach.
+- The phone's Back button (and swipe down from the top of the guide) also returns to the planet.
+
 ## v1.3.0 — 9 Dec 2026
 
 - Foresee grows into the Day Guide, a guide through the whole day. Open it from the Guide bar at the bottom of the screen, or swipe up.
