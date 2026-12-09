@@ -97,6 +97,28 @@
       .slice(0, count);
   }
 
+  /* The civil date whose sunrise-to-sunrise plan contains `now`: before today's sunrise it is still yesterday's night. */
+  function currentDayYMD(now, lat, lon, tz) {
+    var t = localYMD(now, tz), e = sunEvents(t.y, t.m, t.d, lat, lon);
+    return now < e.rise ? shiftDay(t, -1) : t;
+  }
+
+  /* Index (0-23) of the hour of a day plan that contains ms, or -1 if ms is outside the plan. */
+  function hourIndex(plan, ms) {
+    for (var i = 0; i < plan.hours.length; i++) if (plan.hours[i].start <= ms && ms < plan.hours[i].end) return i;
+    return -1;
+  }
+
+  /* What an hour of `planet` on a day ruled by `ruler` is good for: intents scoring `min` or more (default 3),
+     strongest first, in data.js order on ties. Each entry: key, score. */
+  function goodFor(planet, ruler, min) {
+    var keys = Object.keys(D.intents), lim = min == null ? 3 : min;
+    return keys.map(function (k, i) { return { key: k, score: hourScore(planet, ruler, k), i: i }; })
+      .filter(function (x) { return x.score >= lim; })
+      .sort(function (a, b) { return b.score - a.score || a.i - b.i; })
+      .map(function (x) { return { key: x.key, score: x.score }; });
+  }
+
   /* Fade: ease in over the first 10 % of the hour, hold, ease out over the last 15 %. Returns 0.03 .. 1. */
   function smooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   function fadeAmount(p) { return 0.03 + 0.97 * smooth(0, 0.10, p) * (1 - smooth(0.85, 1, p)); }
@@ -106,6 +128,6 @@
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(/ /g, ' ');
   }
 
-  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, shiftDay: shiftDay, weekday: weekday, fadeAmount: fadeAmount, fmt12: fmt12 };
+  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, currentDayYMD: currentDayYMD, hourIndex: hourIndex, goodFor: goodFor, shiftDay: shiftDay, weekday: weekday, fadeAmount: fadeAmount, fmt12: fmt12 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PH = api;
 })(typeof window !== 'undefined' ? window : globalThis);

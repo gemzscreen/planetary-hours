@@ -64,7 +64,6 @@ body{position:fixed;inset:0}
 .mini .t{font-size:clamp(9.5px,1.3vmin + 3.5px,12.5px);letter-spacing:.04em;color:#ffffffb3;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-height:560px){.mini .n{display:none}.side{gap:8px}}
 @media (prefers-reduced-motion:reduce){.gear.refresh.spin svg{animation:none}}
-.gear.plan{right:114px}
 input[type=date]{width:100%;min-width:0;background:#151824;color:var(--ink);border:1px solid #ffffff22;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color-scheme:dark}
 .card.wide{width:min(780px,100%)}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -102,7 +101,7 @@ button.tog{background:none;border:0;color:#ffb627;font:inherit;font-size:12.5px;
 .rowx.nightstart{margin-top:6px;border-top:1px dashed #ffffff1c;border-radius:0 0 8px 8px;padding-top:10px}
 .r5{color:#ffb627}.r4{color:#8fd9a8}.r3{color:#cfd9ff}.r2{color:#ffffffaa}.r1,.r0{color:#ffffff55}
 .sheet .card{-webkit-overflow-scrolling:touch}
-.where{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#ffffff40;padding-left:.3em}
+.where{position:absolute;left:0;right:0;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 74px);text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#ffffff40;padding-left:.3em}
 .demo-badge{position:absolute;top:max(22px,env(safe-area-inset-top));left:18px;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#ffffff66;display:none;background:none;border:0;cursor:pointer;font-family:inherit}
 body.demo .demo-badge{display:block}
 .sheet{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#05060ad9;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:5;padding:16px}
@@ -132,6 +131,87 @@ button.ver{background:none;border:1px solid #ffffff2a;border-radius:99px;color:#
 .news h3{font-size:12px;letter-spacing:.12em;color:#ffb627;margin:10px 0 4px}
 .news ul{padding-left:18px}
 .news li{margin-bottom:4px}
+/* ---- Day Guide ---- */
+.stage{padding-bottom:110px}
+.gbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(520px,calc(100% - 28px));display:flex;align-items:center;gap:12px;padding:11px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 40%,#ffffff22);background:#0d0f17d9;color:var(--ink);font:inherit;cursor:pointer;text-align:left;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:3}
+.gbar:hover,.gbar:focus-visible{border-color:var(--accent);outline:none}
+.gbar .gi{width:30px;height:30px;flex:none;color:var(--accent)}
+.gbar .gi svg{width:100%;height:100%;overflow:visible}
+.gbar .gi path,.gbar .gi circle{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.gbar .gi .fill{fill:currentColor;stroke:none}
+.gbar .gtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gbar .gt{font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent)}
+.gbar .gl{font-size:12.5px;color:#ffffffb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar .chev{font-size:20px;color:#ffffff80;line-height:1}
+.hub{position:absolute;inset:0;z-index:6;background:#05060a;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.hub.open{display:block}
+.hubin{width:min(780px,100%);margin:0 auto;padding:0 16px max(28px,env(safe-area-inset-bottom))}
+.hubtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 0 12px;background:#05060a}
+.tabs{flex:1;display:flex;gap:4px;background:#ffffff0a;border:1px solid #ffffff17;border-radius:99px;padding:4px}
+.tab{flex:1;border:0;background:none;color:#ffffffa8;font:inherit;font-size:13.5px;letter-spacing:.04em;padding:9px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.tab.on{background:#ffb627;color:#1a1204}
+.pane{display:none}.pane.on{display:block}
+.pane .sub{font-size:13px;color:#ffffff80;line-height:1.5;margin:4px 0 6px}
+.ghead{padding:6px 2px 12px}
+.ghead h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:26px;letter-spacing:.04em}
+.ghead .meta{font-size:12px;color:#ffffff80;margin-top:2px;font-variant-numeric:tabular-nums}
+.ghead .theme{font-size:13.5px;color:#ffffffc0;margin-top:8px;line-height:1.5}
+.gcards{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+@media (max-width:620px){.gcards{grid-template-columns:1fr}}
+.gcard{border:1px solid color-mix(in srgb,var(--pc,#fff) 35%,#ffffff12);border-radius:16px;padding:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--pc,#fff) 12%,transparent),#ffffff04 60%)}
+.gcard .k{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:#ffffff80}
+.gcard .top{display:flex;align-items:center;gap:14px;margin:8px 0 10px}
+.gcard .top svg{width:52px;height:52px;flex:none;overflow:visible;color:var(--pc);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--pc) 60%,transparent))}
+.gcard.next .top svg{width:38px;height:38px}
+.gcard svg path,.gcard svg circle{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.gcard svg .fill{fill:currentColor;stroke:none}
+.gcard .pn{font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;line-height:1;letter-spacing:.08em;text-transform:uppercase}
+.gcard.next .pn{font-size:24px}
+.gcard .tm{font-size:12.5px;color:#ffffffa8;margin-top:4px;font-variant-numeric:tabular-nums}
+.gcard .bar{height:5px;border-radius:3px;background:#ffffff14;overflow:hidden;margin:4px 0 4px}
+.gcard .bar i{display:block;height:100%;background:var(--pc);border-radius:3px}
+.gcard .left{font-size:12px;color:#ffffff90;font-variant-numeric:tabular-nums}
+.gcard p{font-size:13px;line-height:1.5;color:#ffffffc8;margin-top:8px}
+.gcard p b{font-weight:400;color:var(--pc)}
+.gcard .peak{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:99px;background:#ffb62724;color:#ffcf6b;font-size:12px}
+.gsec{margin-top:18px;border:1px solid #ffffff17;border-radius:14px;padding:14px;background:#ffffff05}
+.tadd{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px}
+.tadd button.b{min-width:0;flex:none;margin:0}
+@media (max-width:520px){.tadd{grid-template-columns:1fr 1fr}.tadd input{grid-column:1 / span 2}}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:9px 4px;border-bottom:1px solid #ffffff10}
+.task input{width:18px;height:18px;accent-color:#ffb627}
+.task .tx{font-size:14px}
+.task.done .tx{text-decoration:line-through;color:#ffffff60}
+.task .when{grid-column:2;font-size:12px;color:#ffffff90;line-height:1.4}
+.task .when b{font-weight:400;color:#ffcf6b}
+.task button.del{grid-row:1 / span 2;grid-column:3;background:none;border:0;color:#ffffff60;font-size:18px;cursor:pointer;padding:4px 8px}
+.tempty{font-size:12.5px;color:#ffffff70;padding:8px 2px}
+.tl{margin-top:12px}
+.mark{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:#ffffff70;padding:10px 0 6px 4px;font-variant-numeric:tabular-nums}
+.tlr{position:relative;display:grid;grid-template-columns:70px 24px 1fr;gap:2px 10px;align-items:start;padding:9px 8px 9px 10px;border-left:3px solid var(--pc);border-radius:0 10px 10px 0;margin-bottom:2px;background:#ffffff03}
+.tlr .tt{font-size:12.5px;color:#ffffffc0;font-variant-numeric:tabular-nums;padding-top:2px}
+.tlr svg{width:22px;height:22px;overflow:visible;color:var(--pc)}
+.tlr svg path,.tlr svg circle{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.tlr svg .fill{fill:currentColor;stroke:none}
+.tlr .pl{font-size:13.5px}
+.tlr .pl small{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#ffffff70;margin-left:6px}
+.tlr .gf{grid-column:3;font-size:12px;color:#ffffff98;line-height:1.45}
+.tlr .rt{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;margin-left:6px}
+.tlr.past{opacity:.36}
+.tlr.peak{background:#ffb62710}
+.tlr.peak .pl::after{content:' \2605';color:#ffb627}
+.tlr.now{background:color-mix(in srgb,var(--pc) 14%,transparent);outline:1px solid color-mix(in srgb,var(--pc) 60%,transparent)}
+.tlr .nowtag{font-size:10px;letter-spacing:.18em;color:#1a1204;background:#ffb627;border-radius:99px;padding:1px 7px;margin-left:8px;vertical-align:1px}
+.tlr .nowline{position:absolute;left:-3px;right:0;height:2px;background:#ffb627;box-shadow:0 0 8px #ffb627;pointer-events:none}
+.tlr.dim{opacity:.55}
+.pin{display:inline-block;margin:5px 6px 0 0;padding:2px 9px;border-radius:99px;background:#ffb6271f;color:#ffd27a;font-size:11.5px}
+.sset{margin-top:14px;border:1px solid #ffffff17;border-radius:14px;padding:16px;background:#ffffff05}
+.sset h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:22px;letter-spacing:.04em}
+.sset label:first-of-type{margin-top:10px}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-160%);transition:transform .45s ease;z-index:9;width:min(460px,calc(100% - 28px));padding:13px 16px;border-radius:14px;background:#1a1408f2;border:1px solid #ffb62799;color:var(--ink);font-size:13.5px;line-height:1.45;cursor:pointer;box-shadow:0 10px 40px #000a}
+.toast.show{transform:translate(-50%,0)}
+.toast b{display:block;font-weight:400;color:#ffcf6b;letter-spacing:.06em;margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (prefers-reduced-motion:reduce){.glyph{animation:none}.glow,.stage{transition:none}}
 </style>
 </head>
@@ -152,71 +232,136 @@ button.ver{background:none;border:1px solid #ffffff2a;border-radius:99px;color:#
 
   <button class="demo-badge" id="demoBadge">Demo &middot; 20 s per hour &middot; tap to stop</button>
   <div class="where" id="where"></div>
-  <button class="gear plan" id="planBtn" aria-label="Foresee: plan the hours ahead" title="Foresee">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
-  </button>
   <button class="gear refresh" id="refresh" aria-label="Refresh the app" title="Refresh">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
   </button>
-  <button class="gear" id="gear" aria-label="Location and settings" title="Location and settings">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>
+  <button class="gear" id="gear" aria-label="Settings" title="Settings">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
 
-  <div class="sheet" id="planSheet">
-    <div class="card wide">
-      <div class="phead"><h2>Foresee</h2><button class="x" id="planClose" aria-label="Close">&times;</button></div>
-      <p class="sub">A strategic view of the hours ahead for a day or a date range, with the best windows for what you need to do. Uses the location saved in the app.</p>
-      <div class="row">
-        <div><label for="pFrom">From</label><input type="date" id="pFrom"></div>
-        <div><label for="pTo">To</label><input type="date" id="pTo"></div>
-      </div>
-      <div class="chips" id="pQuick">
-        <button class="chip" data-q="today">Today</button>
-        <button class="chip" data-q="tomorrow">Tomorrow</button>
-        <button class="chip" data-q="3">Next 3 days</button>
-        <button class="chip" data-q="7">Next 7 days</button>
-      </div>
-      <label for="pFocus">Plan for</label>
-      <select id="pFocus"></select>
-      <div class="msg" id="pMsg"></div>
-      <div id="pOut"></div>
-      <div class="btns"><button class="b" id="pCopy">Copy this plan</button></div>
-      <p class="hint">The planet associations are traditional and offered as a planning aid, not a prediction. Up to 14 days at a time.</p>
-    </div>
-  </div>
+  <button class="gbar" id="gbar" aria-label="Open the Day Guide">
+    <span class="gi" id="gbarIcon" aria-hidden="true"></span>
+    <span class="gtx"><span class="gt">Day Guide</span><span class="gl" id="gbarLine">&nbsp;</span></span>
+    <span class="chev" aria-hidden="true">&#8963;</span>
+  </button>
 
-  <div class="sheet" id="sheet">
-    <div class="card">
-      <h2>Your location</h2>
-      <p class="sub">Planetary hours are measured from your local sunrise and sunset, so they shift with where you are and the time of year.</p>
-      <label for="city">Quick pick</label>
-      <select id="city"></select>
-      <div class="row">
-        <div><label for="lat">Latitude</label><input type="text" id="lat" inputmode="decimal" placeholder="8.2280"></div>
-        <div><label for="lon">Longitude</label><input type="text" id="lon" inputmode="decimal" placeholder="124.2452"></div>
+  <div class="toast" id="toast" role="status" aria-live="assertive"></div>
+
+  <section class="hub" id="hub" aria-label="Day Guide">
+    <div class="hubin">
+      <header class="hubtop">
+        <nav class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="today">Today</button>
+          <button class="tab" role="tab" data-tab="ahead">Plan ahead</button>
+          <button class="tab" role="tab" data-tab="settings">Settings</button>
+        </nav>
+        <button class="x" id="hubClose" aria-label="Back to the planet" title="Planet view">&times;</button>
+      </header>
+
+      <div class="pane" id="paneToday">
+        <div id="gHead"></div>
+        <div class="gcards"><div class="gcard" id="gNow"></div><div class="gcard" id="gNext"></div></div>
+
+        <section class="gsec">
+          <div class="cap2">My tasks today</div>
+          <div class="tadd">
+            <input type="text" id="tText" maxlength="80" placeholder="Add a task, e.g. Submit tender" aria-label="Task">
+            <select id="tKind" aria-label="Kind of task"></select>
+            <button class="b primary" id="tAdd">Add</button>
+          </div>
+          <div class="msg" id="tMsg"></div>
+          <div id="tList"></div>
+        </section>
+
+        <section class="gsec">
+          <div class="cap2">The day, hour by hour</div>
+          <div class="chips" id="gFilter"></div>
+          <div class="tl" id="gLine"></div>
+        </section>
+        <p class="hint">The planet associations are traditional and offered as a guide for the day, not a prediction.</p>
       </div>
-      <label for="tz">Time zone</label>
-      <select id="tz"></select>
-      <label class="chk"><input type="checkbox" id="awake"> Keep the screen awake while this is open</label>
-      <div class="msg" id="msg"></div>
-      <div class="btns">
-        <button class="b" id="geo">Use my location</button>
-        <button class="b" id="demo">Preview the fade</button>
-        <button class="b" id="installBtn">Install app</button>
-        <button class="b primary" id="save">Save</button>
+
+      <div class="pane" id="paneAhead">
+        <p class="sub">A strategic view of the hours ahead for a day or a date range, with the best windows for what you need to do.</p>
+        <div class="row">
+          <div><label for="pFrom">From</label><input type="date" id="pFrom"></div>
+          <div><label for="pTo">To</label><input type="date" id="pTo"></div>
+        </div>
+        <div class="chips" id="pQuick">
+          <button class="chip" data-q="today">Today</button>
+          <button class="chip" data-q="tomorrow">Tomorrow</button>
+          <button class="chip" data-q="3">Next 3 days</button>
+          <button class="chip" data-q="7">Next 7 days</button>
+        </div>
+        <label for="pFocus">Plan for</label>
+        <select id="pFocus"></select>
+        <div class="msg" id="pMsg"></div>
+        <div id="pOut"></div>
+        <div class="btns"><button class="b" id="pCopy">Copy this plan</button></div>
+        <p class="hint">The planet associations are traditional and offered as a planning aid, not a prediction. Up to 14 days at a time.</p>
       </div>
-      <p class="hint">Install: on Windows or Mac use Chrome or Edge and choose the install icon in the address bar, then pin it to the taskbar. On Android use Chrome &rarr; Install app. On iPhone use Safari &rarr; Share &rarr; Add to Home Screen.</p>
-      <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.2.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
-        <div class="news" id="news"></div>
+
+      <div class="pane" id="paneSettings">
+        <section class="sset">
+          <h3>Start screen</h3>
+          <label for="homeSel">When the app opens, show</label>
+          <select id="homeSel">
+            <option value="planet">The planet (one planet on screen)</option>
+            <option value="guide">The Day Guide</option>
+          </select>
+        </section>
+
+        <section class="sset">
+          <h3>Alerts</h3>
+          <label class="chk"><input type="checkbox" id="alertsOn"> Alert me when a Peak hour or a task&rsquo;s best hour starts</label>
+          <label for="alertFocus">Peak hours for</label>
+          <select id="alertFocus"></select>
+          <label class="chk"><input type="checkbox" id="chimeOn"> Play a soft chime with the alert</label>
+          <div class="msg" id="aMsg"></div>
+          <p class="hint">Alerts work while the app is open, including in the background on most computers. A closed app cannot alert you, because the app works offline with no server.</p>
+        </section>
+
+        <section class="sset">
+          <h3>Your location</h3>
+          <p class="sub">Planetary hours are measured from your local sunrise and sunset, so they shift with where you are and the time of year.</p>
+          <label for="city">Quick pick</label>
+          <select id="city"></select>
+          <div class="row">
+            <div><label for="lat">Latitude</label><input type="text" id="lat" inputmode="decimal" placeholder="8.2280"></div>
+            <div><label for="lon">Longitude</label><input type="text" id="lon" inputmode="decimal" placeholder="124.2452"></div>
+          </div>
+          <label for="tz">Time zone</label>
+          <select id="tz"></select>
+          <div class="msg" id="msg"></div>
+          <div class="btns">
+            <button class="b" id="geo">Use my location</button>
+            <button class="b primary" id="save">Save location</button>
+          </div>
+        </section>
+
+        <section class="sset">
+          <h3>Display</h3>
+          <label class="chk"><input type="checkbox" id="awake"> Keep the screen awake while this is open</label>
+          <div class="btns">
+            <button class="b" id="demo">Preview the fade</button>
+            <button class="b" id="installBtn">Install app</button>
+          </div>
+          <p class="hint">Install: on Windows or Mac use Chrome or Edge and choose the install icon in the address bar, then pin it to the taskbar. On Android use Chrome &rarr; Install app. On iPhone use Safari &rarr; Share &rarr; Add to Home Screen.</p>
+        </section>
+
+        <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.3.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
+          <div class="news" id="news"></div>
+        </div>
       </div>
     </div>
-  </div>
-  <span id="brandVer" hidden>v1.2.0</span>
+  </section>
+  <span id="brandVer" hidden>v1.3.0</span>
 
   <script src="data.js"></script>
   <script src="engine.js"></script>
   <script src="version.js"></script>
   <script src="app.js"></script>
   <script src="plan.js"></script>
+  <script src="guide.js"></script>
 </body>
 </html>
