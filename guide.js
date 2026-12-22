@@ -1,6 +1,6 @@
 /* Planetary Hours - the screens: Now (24-hour ring and cards), Today (tasks and timeline), Settings, the tab bar and the in-app alerts.
    Uses engine.js for the hours and scoring, data.js for the guidance, app.js (PH_APP) for the location and clock,
-   prefs.js (PH_PREFS) for working hours, focus areas and calendar, plan.js (PH_PLAN) for the Plan tab.
+   prefs.js (PH_PREFS) for working hours, focus areas and calendar, plan.js (PH_PLAN) for the Plan tab, seals.js (PH_SEALS) for the Seals tab.
    Everything is saved on the device only (localStorage). */
 (function () {
   'use strict';
@@ -148,6 +148,13 @@
     }
     k.addEventListener('click', function () { go('today'); if (!list.length) $('tText').focus(); });
     box.appendChild(k);
+
+    var s = el('button', 'box line'), st = el('div');
+    st.appendChild(el('div', 'h2', 'Seal of this hour'));
+    st.appendChild(el('div', 't', h.planet + ': seals, squares and Kabbalah'));
+    s.appendChild(st); s.appendChild(window.PH_SEALS.hourSeal(h.planet));
+    s.addEventListener('click', function () { sealOfHour = true; go('seals'); });
+    box.appendChild(s);
   }
 
   /* ---- Today ---- */
@@ -265,11 +272,13 @@
     if (sel >= 0 && drawn && drawn.i !== c.i) sel = -1;
     var k = [tab, key(c.o), c.i, loc.lat, loc.lon, loc.tz, Math.floor(c.now / 300000)].join('|');
     if (force || !drawn || k !== drawn.k) {
+      var hourChanged = !!drawn && drawn.i !== c.i;
       drawn = { k: k, i: c.i };
       document.documentElement.style.setProperty('--accent', D.planets[h.planet].color);
       document.title = h.planet + ' · Planetary Hours';
       $('place').textContent = loc.name + (c.plan.polar ? ' · polar approximation' : '');
       if (tab === 'now') { renderRing(c); renderCards(c); }
+      if (tab === 'seals' && hourChanged) window.PH_SEALS.open();
       if (tab === 'today') { renderHead(c); renderTasks(c); renderFilter(); renderLine(c); }
     }
     if (tab === 'now') {
@@ -281,7 +290,8 @@
   }
 
   /* ---- tabs. Leaving Now adds one history step, so the phone's Back button returns to it. ---- */
-  var tab = 'now', PANES = { now: 'paneNow', today: 'paneToday', ahead: 'paneAhead', settings: 'paneSettings' };
+  var sealOfHour = false; /* set by the Now card, so Seals opens on the seal of the hour */
+  var tab = 'now', PANES = { now: 'paneNow', today: 'paneToday', ahead: 'paneAhead', seals: 'paneSeals', settings: 'paneSettings' };
   function inStep() { return !!(history.state && history.state.ph === 'tab'); }
   function show(t) {
     tab = t; sel = -1; clearTimeout(selTimer);
@@ -293,6 +303,8 @@
     $('view').scrollTop = 0;
     refresh(true);
     if (t === 'ahead') window.PH_PLAN.open();
+    if (t === 'seals') window.PH_SEALS.open(sealOfHour);
+    sealOfHour = false;
     if (t === 'settings') { APP.syncFields(); $('msg').textContent = ''; syncSettings(); }
   }
   function go(t) {

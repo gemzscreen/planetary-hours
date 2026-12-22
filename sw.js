@@ -1,8 +1,10 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.5.0";
+const VERSION = "ph-1.6.0";
 const SHELL_CACHE = "ph-shell-" + VERSION;
+// the seal pictures never change, so they are kept across versions; seals.js asks for them once after the first start
+const SEAL_CACHE = "ph-seals-1";
 // scripts are cached as name.js?v=X.Y.Z, exactly as index.html loads them
-const SCRIPTS = ["app.js", "engine.js", "data.js", "prefs.js", "plan.js", "guide.js", "backup.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
+const SCRIPTS = ["app.js", "engine.js", "data.js", "prefs.js", "plan.js", "lore.js", "seals.js", "guide.js", "backup.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
 const SHELL = ["./", "index.html", ...SCRIPTS, "manifest.webmanifest",
   "fonts/cormorant-garamond-latin-300-normal.woff2", "fonts/cormorant-garamond-latin-400-normal.woff2",
   "fonts/jost-latin-300-normal.woff2", "fonts/jost-latin-400-normal.woff2",
@@ -35,7 +37,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(caches.match(req, { ignoreSearch: !url.searchParams.has("v") }).then((hit) => {
     if (hit) return hit;
     return fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(url.pathname.includes("/seals/") ? SEAL_CACHE : SHELL_CACHE).then((c) => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((any) => any || Response.error()));
   }));

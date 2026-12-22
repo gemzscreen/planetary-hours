@@ -185,6 +185,41 @@ dialog{margin:auto;width:min(420px,calc(100% - 32px));background:#0d0f17;color:v
 dialog::backdrop{background:#05060ad9}
 dialog h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:25px;line-height:1.2}
 dialog p{font-size:14px;line-height:1.5;color:#ffffffc8;margin-top:10px;overflow-wrap:anywhere}
+/* ---- Seals ---- */
+#paneSeals{--pc:var(--accent);width:min(980px,100%)}
+.pls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 2px}
+.pl.pl,button.pl{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0 8px;background:none;border:1px solid transparent;border-radius:12px;font:inherit;cursor:pointer}
+button.pl span{font-size:11.5px;color:#ffffffb8}button.pl.on{border-color:currentColor;background:#ffffff0d}button.pl.on span{color:var(--ink)}
+button.pl .ic{width:26px;height:26px}
+button.pl i{position:absolute;top:-7px;font-style:normal;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:99px;background:#0d0f17;border:1px solid currentColor}
+#sViews{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:520px;margin:10px 0 14px}#sViews .chip{padding:10px 2px;font-size:13px}
+.two{display:block}.gaptop{margin-top:14px}.gap{margin-top:12px}
+.center{text-align:center}.center .btns{justify-content:center}
+.sname{font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;line-height:1.2;margin:8px 0 2px}
+.heb{font-family:'Frank Ruehl CLM','Noto Serif Hebrew','SBL Hebrew','Times New Roman',serif;unicode-bidi:isolate}
+.bigheb{display:block;font-size:64px;line-height:1.25;color:var(--pc);letter-spacing:.06em}
+.pseal,.square{display:block;color:var(--pc);overflow:visible}
+.pseal{width:min(250px,70%);margin:12px auto 14px}.pseal.mini{width:52px;margin:0;flex:none;color:var(--accent)}
+.pseal *{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pseal .thin,.pseal .thin *{stroke-width:2}.pseal .ring *{fill:#0d0f17;stroke-width:2.4}
+.square{width:100%;max-width:400px;margin:14px auto 12px;padding:1px}
+.square path{fill:none;stroke:#ffffff38;stroke-width:.4}.square text{fill:#f4efe6;text-anchor:middle;font-family:'Jost',sans-serif}
+.square .trace{fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.square .trace.ring{fill:#0d0f17}
+#sOut .chips+input{margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:4px;padding:12px;text-align:left;background:#0d0f17;border:1px solid #ffffff1c;border-radius:16px;color:var(--ink);font:inherit;cursor:pointer}
+.tile:hover{border-color:var(--pc)}.tn{font-size:15px;margin-top:6px}.tu{font-size:12.5px;line-height:1.4;color:#ffffffb0}
+.pent{display:block;width:100%;aspect-ratio:1;background:var(--pc);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+.pent.big{max-width:420px;margin:0 auto 10px}
+.pent.missing{background:none;border:1px dashed #ffffff3a;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#ffffffa8}.pent.big.missing{max-width:220px}
+.tree{display:block;width:100%;max-width:360px;margin:0 auto}
+.tpath{stroke:#ffffff2e;stroke-width:2}.tpath.lit{stroke:var(--pc)}
+.sph{cursor:pointer;outline:none}.sph circle{fill:#0d0f17;stroke:currentColor;stroke-width:1.6}.sph.on circle{stroke-width:4;fill:#1c2030}.sph:focus-visible circle{stroke-width:5}
+.sph text{text-anchor:middle;fill:#f4efe6;font-size:13.5px}.sph .th{font-size:14px;fill:currentColor;font-family:'Noto Serif Hebrew','Times New Roman',serif}
+.n72{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;direction:ltr}
+.n72 button{min-height:50px;background:#0d0f17;border:1px solid #ffffff1c;border-radius:10px;color:var(--ink);font:inherit;font-size:18px;cursor:pointer;padding:4px 0}
+.n72 small{display:block;font-size:11px;color:#ffffff9c}.n72 .on{border-color:var(--accent);background:#1c2030}
+@media (min-width:760px){.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.n72{grid-template-columns:repeat(8,minmax(0,1fr))}.tiles{grid-template-columns:repeat(4,1fr)}}
 @media (prefers-reduced-motion:reduce){.round.spin svg{animation:none}.toast,.glow{transition:none}}
 </style>
 </head>
@@ -261,6 +296,15 @@ dialog p{font-size:14px;line-height:1.5;color:#ffffffc8;margin-top:10px;overflow
         </div>
         <div class="msg" id="pMsg2" role="status"></div>
         <p class="hint">The planet associations are traditional and offered as a planning aid, not a prediction.</p>
+      </div>
+
+      <div class="pane" id="paneSeals">
+        <div class="ghead"><h2>Seals</h2></div>
+        <div class="pls" id="sPlanets" role="group" aria-label="Planet"></div>
+        <div class="chips" id="sViews" role="group" aria-label="What to show"></div>
+        <div class="msg" id="sMsg" role="status"></div>
+        <div id="sOut"></div>
+        <p class="hint">From old books, for study and reflection: Agrippa (1533), the Key of Solomon (Mathers, 1889) and Exodus. Traditional uses are quoted as history, not as a promise of results. Angel names after Lenain, from <a href="https://magick.ly" target="_blank" rel="noopener noreferrer">magick.ly</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, shortened.</p>
       </div>
 
       <div class="pane" id="paneSettings">
@@ -363,7 +407,7 @@ dialog p{font-size:14px;line-height:1.5;color:#ffffffc8;margin-top:10px;overflow
           <p class="hint" id="bLast"></p>
         </section>
 
-        <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.5.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
+        <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.6.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
           <div class="news" id="news"></div>
         </div>
       </div>
@@ -380,16 +424,19 @@ dialog p{font-size:14px;line-height:1.5;color:#ffffffc8;margin-top:10px;overflow
     <button class="navb" data-tab="now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Now</button>
     <button class="navb" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Today</button>
     <button class="navb" data-tab="ahead"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Plan</button>
+    <button class="navb" data-tab="seals"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 4.5l6.5 11.2h-13zM12 19.5L5.5 8.3h13z"/></svg>Seals</button>
     <button class="navb" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>Settings</button>
   </nav>
 
-  <script src="data.js?v=1.5.0"></script>
-  <script src="engine.js?v=1.5.0"></script>
-  <script src="version.js?v=1.5.0"></script>
-  <script src="app.js?v=1.5.0"></script>
-  <script src="prefs.js?v=1.5.0"></script>
-  <script src="plan.js?v=1.5.0"></script>
-  <script src="guide.js?v=1.5.0"></script>
-  <script src="backup.js?v=1.5.0"></script>
+  <script src="data.js?v=1.6.0"></script>
+  <script src="engine.js?v=1.6.0"></script>
+  <script src="version.js?v=1.6.0"></script>
+  <script src="app.js?v=1.6.0"></script>
+  <script src="prefs.js?v=1.6.0"></script>
+  <script src="plan.js?v=1.6.0"></script>
+  <script src="lore.js?v=1.6.0"></script>
+  <script src="seals.js?v=1.6.0"></script>
+  <script src="guide.js?v=1.6.0"></script>
+  <script src="backup.js?v=1.6.0"></script>
 </body>
 </html>

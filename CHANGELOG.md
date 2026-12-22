@@ -2,6 +2,15 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.6.0 — 22 Dec 2026
+
+- New Seals tab. It opens on the planet of the current hour, and shows the traditional day and hour for each seal, with Add to calendar.
+- Planet seals and number squares for all seven planets, after Agrippa (1533). Trace the planet's Intelligence or Spirit on its square, or type your own word to make a sigil.
+- Solomonic seals: the 44 pentacles of the Key of Solomon by planet, with their traditional use, the verse around them and what they show. The 5th seal of the Sun has text only for now.
+- Kabbalah: a Tree of Life to tap through, and the 72 Names with the name of these days.
+- Save a seal or square as a picture, in colour or in black for printing. The seals also work offline once they have loaded.
+- Seal of this hour on the Now screen.
+
 ## v1.5.0 — 22 Dec 2026
 
 - Backup: save your tasks and settings to a file, and restore them on this or another device (Settings, Backup). The app asks before it replaces anything.

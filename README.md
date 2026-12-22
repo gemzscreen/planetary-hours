@@ -44,8 +44,10 @@ Open it once, tap the place name at the top left and choose your city. It rememb
 
 ## 4. Files
 
-`index.html` (UI + security policy) · `app.js` (location, clock, refresh, install) · `prefs.js` (working hours, focus areas, calendar) · `guide.js` (Now, Today, Settings, tab bar, alerts) · `plan.js` (Plan) · `backup.js` (backup, restore, move to a new address) · `engine.js` (sunrise/sunset, hours, best windows, calendar events, 12-hour time) · `data.js` (planets, symbols, cities) · `version.js` · `sw.js` (offline cache `ph-X.Y.Z`) · `fonts/` (self-hosted, SIL Open Font License) · `icons/` · `test/t_engine.js` · `scripts/version.mjs`.
+`index.html` (UI + security policy) · `app.js` (location, clock, refresh, install) · `prefs.js` (working hours, focus areas, calendar) · `guide.js` (Now, Today, Settings, tab bar, alerts) · `plan.js` (Plan) · `seals.js` + `lore.js` + `seals/` (Seals tab: planet seals, Solomonic seals, Tree of Life, 72 Names) · `backup.js` (backup, restore, move to a new address) · `engine.js` (sunrise/sunset, hours, best windows, calendar events, 12-hour time) · `data.js` (planets, symbols, cities) · `version.js` · `sw.js` (offline cache `ph-X.Y.Z`) · `fonts/` (self-hosted, SIL Open Font License) · `icons/` · `test/t_engine.js` · `scripts/version.mjs`.
 
 **Accuracy:** sunrise and sunset use the NOAA solar equations (about 1 minute), checked against an independent library for five cities. Near the poles in midwinter or midsummer, where the sun does not rise or set, the app falls back to 12 + 12 equal hours around solar noon and says so on screen.
+
+**Seals sources:** planet seals and squares: Agrippa, *De occulta philosophia* II.22 (1533), seal geometry after the measurements in [magick-components](https://github.com/gadicc/magickly) (MIT, licence in `seals/`). Solomonic seals: Mathers, *The Key of Solomon the King* (1889), public-domain plates, cleaned and enlarged; the 5th seal of the Sun has no picture because the scan repeats the 4th. 72 Names: computed from Exodus 14:19-21; angel names, meanings and psalms after Lenain from magick-data (Gadi Cohen, CC BY 4.0, shortened).
 
 **Test hook:** open the app with `#t=2026-12-02T01:30:00Z` to pin the clock to that moment (used by the browser tests).

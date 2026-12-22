@@ -165,11 +165,56 @@
       .map(function (x) { return { key: x.key, score: x.score }; });
   }
 
+  /* ---- seals and Kabbalah ---- */
+  /* The number square of a planet as Agrippa gives it: order 3 for Saturn up to 9 for the Moon. */
+  function square(planet) {
+    var n = D.chaldean.indexOf(planet) + 3, g = [], i, j, k;
+    if (n === 6) return [[6, 32, 3, 34, 35, 1], [7, 11, 27, 28, 8, 30], [19, 14, 16, 15, 23, 24], [18, 20, 22, 21, 17, 13], [25, 29, 10, 9, 26, 12], [36, 5, 33, 4, 2, 31]];
+    for (i = 0; i < n; i++) { g.push([]); for (j = 0; j < n; j++) { k = i * n + j + 1; g[i].push(n % 4 ? 0 : (i % 4 === j % 4 || i % 4 + j % 4 === 3 ? n * n + 1 - k : k)); } }
+    if (n % 4 === 0) return g.reverse();
+    i = (n + 1) / 2; j = (n - 1) / 2;
+    for (k = 1; k <= n * n; k++) {
+      g[i][j] = k;
+      if (g[(i + 1) % n][(j + 1) % n]) i = (i + 2) % n; else { i = (i + 1) % n; j = (j + 1) % n; }
+    }
+    return g;
+  }
+  var HEB = 'אבגדהוזחטיכלמנסעפצקרשת', HEB_END = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+  /* The numbers a word visits on a square of n x n. Hebrew letters keep their value (alef 1 .. tav 400), with zeros dropped until it fits;
+     Latin letters count A=1 .. I=9, J=1 .. R=9, S=1 .. Z=8, accents ignored. The same number twice in a row counts once. */
+  function wordNumbers(word, n) {
+    var out = [];
+    String(word || '').normalize('NFD').toUpperCase().split('').forEach(function (ch) {
+      var i = HEB.indexOf(HEB_END[ch] || ch), v = 0;
+      if (i >= 0) { v = i < 9 ? i + 1 : i < 18 ? (i - 8) * 10 : (i - 17) * 100; while (v > n * n) v /= 10; }
+      else if (ch >= 'A' && ch <= 'Z') v = (ch.charCodeAt(0) - 65) % 9 + 1;
+      if (v && v !== out[out.length - 1]) out.push(v);
+    });
+    return out;
+  }
+  /* The Sun's place in the zodiac in degrees (0 = first point of Aries), good to about 0.02 degrees. */
+  function sunLongitude(ms) {
+    var d = ms / 86400000 + 2440587.5 - 2451545, r = Math.PI / 180, g = (357.529 + 0.98560028 * d) * r;
+    var l = 280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g);
+    return (l % 360 + 360) % 360;
+  }
+  /* The next hour of a planet that has not ended; ownDay = only on the day the planet rules. */
+  function nextPlanetHour(planet, now, lat, lon, tz, ownDay) {
+    var o = currentDayYMD(now, lat, lon, tz);
+    for (var k = 0; k < 9; k++) {
+      var p = dayPlan(shiftDay(o, k), lat, lon, tz);
+      if (ownDay && p.ruler !== planet) continue;
+      for (var i = 0; i < 24; i++) if (p.hours[i].planet === planet && p.hours[i].end > now) return p.hours[i];
+    }
+    return null;
+  }
+
   /* 12-hour clock, e.g. "6:40 AM", whatever the device's language settings are. */
   function fmt12(ms, tz) {
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(/ /g, ' ');
   }
 
-  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, currentDayYMD: currentDayYMD, hourIndex: hourIndex, goodFor: goodFor, shiftDay: shiftDay, weekday: weekday, localMs: localMs, icsText: icsText, googleCalendarUrl: googleCalendarUrl, fmt12: fmt12 };
+  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, currentDayYMD: currentDayYMD, hourIndex: hourIndex, goodFor: goodFor, shiftDay: shiftDay, weekday: weekday, localMs: localMs, icsText: icsText, googleCalendarUrl: googleCalendarUrl, fmt12: fmt12,
+    square: square, wordNumbers: wordNumbers, sunLongitude: sunLongitude, nextPlanetHour: nextPlanetHour };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PH = api;
 })(typeof window !== 'undefined' ? window : globalThis);
