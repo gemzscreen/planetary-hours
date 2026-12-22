@@ -2,8 +2,16 @@
    VERSION (file) is the single source of truth; keep APP.version, the first CHANGELOG entry,
    the version button in index.html and sw.js in step with:  node scripts/version.mjs bump x.y.z
    then add the new entry at the top of CHANGELOG, run  node scripts/version.mjs changelog  and  check. */
-var APP = { name: 'Planetary Hours', version: '1.3.3', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
+var APP = { name: 'Planetary Hours', version: '1.4.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
 var CHANGELOG = [
+  { v:'1.4.0', date:'22 Dec 2026', items:[
+    'New Now screen: all 24 hours of the day as a colour ring around the current planet, with the time left, what the hour is good for, what comes next and your next task. Gold dots mark Peak hours. Tap the ring to look ahead.',
+    'New tab bar at the bottom, within thumb reach: Now, Today, Plan and Settings. The phone\'s Back button returns to Now.',
+    'Working hours: tasks and best hours stay inside your working day (7:00 AM to 5:00 PM, change it in Settings). Choose All 24 hours in Today or Plan to see the rest.',
+    'Add to calendar: puts a task or a best hour in Google Calendar, or in a calendar file for Apple and Outlook, so your phone can remind you even when the app is closed.',
+    'My focus areas: add your own kinds of work, such as Site inspection, with the planets that suit them. They appear in Today, Plan and alerts.',
+    'Clearer text, and it stays readable through the whole hour. The fade and its preview are gone.'
+  ]},
   { v:'1.3.3', date:'22 Dec 2026', items:[
     'Fixed: Preview the fade could move today\'s tasks to tomorrow, or clear finished ones. Any task it hid comes back by itself.',
     'Fixed: Day Guide opened halfway down the list. It now opens at the Now card.',

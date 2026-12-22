@@ -1,8 +1,8 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.3.3";
+const VERSION = "ph-1.4.0";
 const SHELL_CACHE = "ph-shell-" + VERSION;
 // scripts are cached as name.js?v=X.Y.Z, exactly as index.html loads them
-const SCRIPTS = ["app.js", "engine.js", "data.js", "plan.js", "guide.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
+const SCRIPTS = ["app.js", "engine.js", "data.js", "prefs.js", "plan.js", "guide.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
 const SHELL = ["./", "index.html", ...SCRIPTS, "manifest.webmanifest",
   "fonts/cormorant-garamond-latin-300-normal.woff2", "fonts/cormorant-garamond-latin-400-normal.woff2",
   "fonts/jost-latin-300-normal.woff2", "fonts/jost-latin-400-normal.woff2",

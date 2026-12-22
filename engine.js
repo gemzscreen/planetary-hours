@@ -1,4 +1,4 @@
-/* Planetary Hours - engine: sunrise/sunset, planetary hour lookup, fade curve, 12-hour time.
+/* Planetary Hours - engine: sunrise/sunset, planetary hour lookup, best windows, calendar events, 12-hour time.
    Pure functions, no DOM. Used by app.js in the browser and by test/t_engine.js in Node. */
 (function (root) {
   'use strict';
@@ -86,14 +86,56 @@
   function ratingOf(score) { return score >= 5 ? 'Peak' : score >= 4 ? 'Strong' : score >= 3 ? 'Good' : score >= 2 ? 'Fair' : 'Low'; }
 
   /* The best hours of a day plan for an intent (score 3 or more), strongest first, earliest first on ties.
-     With fromMs, hours that have already ended are left out. */
-  function bestWindows(plan, intentKey, count, fromMs) {
+     With fromMs, hours that have already ended are left out. With win = {from, to} (working hours), only the part of an hour
+     inside the window counts and it must be at least 20 minutes. Each entry: hour, score, start, end (the usable part). */
+  var MIN_PART = 20 * 60000;
+  function bestWindows(plan, intentKey, count, fromMs, win) {
     return plan.hours
-      .filter(function (h) { return !fromMs || h.end > fromMs; })
-      .map(function (h) { return { hour: h, score: hourScore(h.planet, plan.ruler, intentKey) }; })
-      .filter(function (x) { return x.score >= 3; })
-      .sort(function (a, b) { return b.score - a.score || a.hour.start - b.hour.start; })
+      .map(function (h) {
+        return { hour: h, score: hourScore(h.planet, plan.ruler, intentKey), start: win ? Math.max(h.start, win.from) : h.start, end: win ? Math.min(h.end, win.to) : h.end };
+      })
+      .filter(function (x) { return x.score >= 3 && (!win || x.end - x.start >= MIN_PART) && (!fromMs || x.end > fromMs); })
+      .sort(function (a, b) { return b.score - a.score || a.start - b.start; })
       .slice(0, count);
+  }
+
+  /* UTC ms of `minutes` after midnight on civil date o in a time zone. */
+  function localMs(o, minutes, tz) {
+    var want = Date.UTC(o.y, o.m - 1, o.d, 0, minutes), t = want;
+    for (var i = 0; i < 2; i++) {
+      var g = {};
+      new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+        .formatToParts(new Date(t)).forEach(function (x) { g[x.type] = +x.value; });
+      t += want - Date.UTC(g.year, g.month - 1, g.day, g.hour, g.minute);
+    }
+    return t;
+  }
+
+  /* ---- calendar events: ev = {title, details, start, end} ---- */
+  function icsTime(ms) { return new Date(Math.round(ms / 60000) * 60000).toISOString().replace(/[-:]|\.\d{3}/g, ''); }
+  function icsEscape(s) { return String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
+  /* Lines longer than 75 bytes continue on the next line after a space (RFC 5545); never cut inside a character. */
+  function icsFold(line) {
+    var out = '', size = 0;
+    Array.from(line).forEach(function (ch) {
+      var c = ch.codePointAt(0), n = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+      if (size + n > 74) { out += '\r\n '; size = 1; }
+      out += ch; size += n;
+    });
+    return out;
+  }
+  /* One event with a reminder 10 minutes before. */
+  function icsText(ev, stamp) {
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DarkwizLab//Planetary Hours//EN', 'BEGIN:VEVENT',
+      'UID:' + icsTime(ev.start) + '-' + stamp + '@planetary-hours', 'DTSTAMP:' + icsTime(stamp),
+      'DTSTART:' + icsTime(ev.start), 'DTEND:' + icsTime(ev.end),
+      'SUMMARY:' + icsEscape(ev.title), 'DESCRIPTION:' + icsEscape(ev.details),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(ev.title), 'TRIGGER:-PT10M', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].map(icsFold).join('\r\n') + '\r\n';
+  }
+  function googleCalendarUrl(ev) {
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.title) +
+      '&dates=' + icsTime(ev.start) + '/' + icsTime(ev.end) + '&details=' + encodeURIComponent(ev.details);
   }
 
   /* The civil date whose sunrise-to-sunrise plan contains `now`: before today's sunrise it is still yesterday's night. */
@@ -110,24 +152,20 @@
   }
 
   /* What an hour of `planet` on a day ruled by `ruler` is good for: intents scoring `min` or more (default 3),
-     strongest first, in data.js order on ties. Each entry: key, score. */
+     strongest first; on ties the user's own focus areas, then data.js order. Each entry: key, score. */
   function goodFor(planet, ruler, min) {
     var keys = Object.keys(D.intents), lim = min == null ? 3 : min;
     return keys.map(function (k, i) { return { key: k, score: hourScore(planet, ruler, k), i: i }; })
       .filter(function (x) { return x.score >= lim; })
-      .sort(function (a, b) { return b.score - a.score || a.i - b.i; })
+      .sort(function (a, b) { return b.score - a.score || !!D.intents[b.key].own - !!D.intents[a.key].own || a.i - b.i; })
       .map(function (x) { return { key: x.key, score: x.score }; });
   }
-
-  /* Fade: ease in over the first 10 % of the hour, hold, ease out over the last 15 %. Returns 0.03 .. 1. */
-  function smooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-  function fadeAmount(p) { return 0.03 + 0.97 * smooth(0, 0.10, p) * (1 - smooth(0.85, 1, p)); }
 
   /* 12-hour clock, e.g. "6:40 AM", whatever the device's language settings are. */
   function fmt12(ms, tz) {
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(/ /g, ' ');
   }
 
-  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, currentDayYMD: currentDayYMD, hourIndex: hourIndex, goodFor: goodFor, shiftDay: shiftDay, weekday: weekday, fadeAmount: fadeAmount, fmt12: fmt12 };
+  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, currentDayYMD: currentDayYMD, hourIndex: hourIndex, goodFor: goodFor, shiftDay: shiftDay, weekday: weekday, localMs: localMs, icsText: icsText, googleCalendarUrl: googleCalendarUrl, fmt12: fmt12 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PH = api;
 })(typeof window !== 'undefined' ? window : globalThis);

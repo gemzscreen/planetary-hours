@@ -2,7 +2,7 @@
 global.window = {};
 require('../data.js');
 const D = window.PH_DATA;
-const { sunEvents, planetaryHour, upcomingHours, dayPlan, hourScore, ratingOf, bestWindows, currentDayYMD, hourIndex, goodFor, shiftDay, weekday, fadeAmount, fmt12, localYMD } = require('../engine.js');
+const { sunEvents, planetaryHour, upcomingHours, dayPlan, hourScore, ratingOf, bestWindows, currentDayYMD, hourIndex, goodFor, shiftDay, weekday, localMs, icsText, googleCalendarUrl, fmt12, localYMD } = require('../engine.js');
 let fail = 0, n = 0;
 const ok = (name, cond, detail) => { n++; if (!cond) { fail++; console.error(`FAIL ${name}${detail ? '\n   ' + detail : ''}`); } };
 const eq = (name, got, want) => ok(name, got === want, `got: ${got}\n   want: ${want}`);
@@ -61,16 +61,6 @@ const polarN = planetaryHour(iso('2026-12-21T12:00:00Z'), 69.65, 18.96, 'Europe/
 ok('Tromso Dec flagged polar', polarN.polar === true);
 ok('polar hour has a planet', D.chaldean.includes(polarN.planet));
 ok('polar progress in range', polarN.progress >= 0 && polarN.progress <= 1);
-
-// 6. Fade curve: ~dark at the edges, 1 in the middle, smooth
-near('fade at 0', fadeAmount(0), 0.03, 1e-9);
-near('fade at 0.5', fadeAmount(0.5), 1, 1e-9);
-near('fade at 1', fadeAmount(1), 0.03, 1e-9);
-ok('fade rises through the first 10 %', fadeAmount(0.02) < fadeAmount(0.05) && fadeAmount(0.05) < fadeAmount(0.1));
-ok('fade holds in the middle', fadeAmount(0.2) === 1 && fadeAmount(0.8) === 1);
-ok('fade falls through the last 15 %', fadeAmount(0.9) > fadeAmount(0.95) && fadeAmount(0.95) > fadeAmount(0.99));
-let mono = true; for (let p = 0.85; p < 1; p += 0.01) if (fadeAmount(p + 0.01) > fadeAmount(p)) mono = false;
-ok('fade-out never goes back up', mono);
 
 // 7. 12-hour display, whatever the device language
 eq('12h morning', fmt12(iso('2026-12-02T06:40:00+08:00'), 'Asia/Manila'), '6:40 AM');
@@ -165,6 +155,45 @@ Object.keys(D.intents).forEach(k => ok('intent ' + k + ' has a short label', !!D
   }
   eq('Reykjavik summer: now is always inside the hour shown', bad, 0);
 }
+
+// 8h. Working hours: local clock times, and best hours clipped to the window
+eq('7 AM in Brunei', localMs({ y: 2026, m: 12, d: 22 }, 420, 'Asia/Brunei'), iso('2026-12-22T07:00:00+08:00'));
+eq('7 AM in London in summer', localMs({ y: 2027, m: 6, d: 21 }, 420, 'Europe/London'), iso('2027-06-21T07:00:00+01:00'));
+eq('7 AM in New York on the day the clocks change', localMs({ y: 2027, m: 3, d: 14 }, 420, 'America/New_York'), iso('2027-03-14T07:00:00-04:00'));
+eq('midnight', localMs({ y: 2027, m: 1, d: 1 }, 0, 'Asia/Brunei'), iso('2027-01-01T00:00:00+08:00'));
+{
+  const BR = [4.9031, 114.9398, 'Asia/Brunei']; let bad = 0, none = 0;
+  for (let d = 0; d < 28; d++) {
+    const o = shiftDay({ y: 2026, m: 12, d: 22 }, d), p = dayPlan(o, ...BR), win = { from: localMs(o, 420, BR[2]), to: localMs(o, 1020, BR[2]) };
+    Object.keys(D.intents).forEach(k => {
+      const all = bestWindows(p, k, 24, 0, win);
+      if (!all.length) none++;
+      all.forEach(x => { if (x.start < win.from || x.end > win.to || x.end - x.start < 20 * 60000) bad++; });
+    });
+  }
+  eq('working hours: every suggestion is inside 7 AM to 5 PM', bad, 0);
+  eq('working hours: every focus has a good hour every day', none, 0);
+}
+
+// 8i. Calendar events
+{
+  const ev = { title: 'Submit tender, T29; final', details: 'Mercury hour (Peak)\nBandar Seri Begawan — ' + 'é'.repeat(80), start: iso('2026-12-22T16:15:20+08:00'), end: iso('2026-12-22T17:14:00+08:00') };
+  const ics = icsText(ev, iso('2026-12-22T06:00:00Z')), lines = ics.split('\r\n');
+  ok('ics start and end in UTC', ics.includes('DTSTART:20261222T081500Z') && ics.includes('DTEND:20261222T091400Z'));
+  ok('ics escapes commas and semicolons', ics.includes('SUMMARY:Submit tender\\, T29\\; final'));
+  ok('ics has a reminder', ics.includes('TRIGGER:-PT10M'));
+  ok('ics lines are at most 75 bytes', lines.every(l => Buffer.byteLength(l) <= 75));
+  ok('ics has no bare line breaks', !/[^\r]\n/.test(ics));
+  ok('ics unfolds back to the full text', ics.replace(/\r\n /g, '').includes('é'.repeat(80)));
+  const u = new URL(googleCalendarUrl(ev));
+  eq('Google Calendar title', u.searchParams.get('text'), ev.title);
+  eq('Google Calendar dates', u.searchParams.get('dates'), '20261222T081500Z/20261222T091400Z');
+}
+
+// 8j. The user's own focus areas come first on ties
+D.intents['own-x'] = { label: 'Site inspection', short: 'Site inspection', own: true, scores: { Mars: 4, Saturn: 3, Sun: 1, Moon: 1, Mercury: 1, Jupiter: 1, Venus: 1 } };
+eq('own focus leads its planet', goodFor('Mars', 'Sun').map(x => x.key).join(','), 'own-x,hard');
+delete D.intents['own-x'];
 
 // 9. Every planet has a colour, a trait line and a symbol
 D.chaldean.forEach(p => ok('data for ' + p, D.planets[p] && D.planets[p].color && D.planets[p].trait && D.glyphs[p]));
