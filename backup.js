@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   var KEYS = ['ph-loc', 'ph-tasks', 'ph-focuses', 'ph-focus', 'ph-gfocus', 'ph-tkind', 'ph-home', 'ph-alerts', 'ph-alert-focus', 'ph-chime',
-    'ph-work-from', 'ph-work-to', 'ph-hours', 'ph-cal', 'ph-awake'];
+    'ph-work-from', 'ph-work-to', 'ph-hours', 'ph-cal', 'ph-awake', 'ph-myseals'];
   var MAX = 300000;
 
   function make(read, version, now) {

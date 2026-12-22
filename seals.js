@@ -1,13 +1,13 @@
-/* Planetary Hours - the Seals screen: planet seals and number squares, the pentacles of Solomon, the Tree of Life and the 72 Names.
+/* Planetary Hours - the Seals screen: planet seals and number squares, the pentacles of Solomon, my daily seals, the Tree of Life and the 72 Names.
    Data in lore.js, hours and number work in engine.js. It opens on the planet of the current hour and follows it until another planet is chosen.
    Nothing is sent anywhere; the pictures are in seals/ and are kept for offline use by sw.js. */
 (function () {
   'use strict';
   var D = window.PH_DATA, L = window.PH_LORE, PH = window.PH, APP = window.PH_APP, PREFS = window.PH_PREFS;
   var $ = function (id) { return document.getElementById(id); };
-  var VIEWS = [['planet', 'Planet'], ['solomon', 'Solomon'], ['tree', 'Kabbalah'], ['names', '72 Names']];
+  var VIEWS = [['mine', 'My seals'], ['planet', 'Planet'], ['solomon', 'Solomon'], ['tree', 'Kabbalah'], ['names', '72 Names']];
   var ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'];
-  var view = 'planet', chosen = null, seal = 0, trace = 'none', word = '', sphere = -1, name = -1;
+  var view = 'planet', chosen = null, seal = '', trace = 'none', word = '', sphere = -1, name = -1;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
@@ -113,30 +113,80 @@
     add(out, add(el('div', 'two'), add(el('div'), a, timeBox(p, 'Seal of ' + the(p))), b));
   }
 
-  /* ---- the pentacles of Solomon ---- */
-  function file(p, n) { return 'seals/' + p.toLowerCase() + '-' + n + '.webp'; }
-  function picture(p, n, cls) {
-    if (L.noPicture[p + '-' + n]) return el('div', cls + ' missing', 'No picture');
-    var i = el('span', cls); i.setAttribute('role', 'img'); i.setAttribute('aria-label', ORDINAL[n - 1] + ' seal of ' + the(p));
-    i.style.webkitMaskImage = i.style.maskImage = 'url("' + file(p, n) + '")'; return i;
+  /* ---- the pentacles of Solomon and other talismans ----
+     Every seal as { id, planet, title, short, use, verse, shows, missing, talisman }; its picture is seals/<id>.webp */
+  var ALL = {}, BY = {};
+  D.chaldean.forEach(function (p) {
+    BY[p] = L.pentacles[p].map(function (x, i) {
+      return { id: p.toLowerCase() + '-' + (i + 1), planet: p, title: ORDINAL[i] + ' seal of ' + the(p), short: ORDINAL[i] + ' seal', use: x[0], verse: x[1], shows: x[2], missing: L.noPicture[p + '-' + (i + 1)] };
+    }).concat((L.talismans[p] || []).map(function (x) { return { id: x[0], planet: p, title: x[1], short: x[1], use: x[2], verse: '', shows: x[3], talisman: true }; }));
+    BY[p].forEach(function (x) { ALL[x.id] = x; });
+  });
+  function file(x) { return 'seals/' + x.id + '.webp'; }
+  function picture(x, cls) {
+    if (x.missing) return el('span', cls + ' missing', 'No picture');
+    var i = el('span', cls); i.setAttribute('role', 'img'); i.setAttribute('aria-label', x.title); i.style.setProperty('--pc', D.planets[x.planet].color);
+    i.style.webkitMaskImage = i.style.maskImage = 'url("' + file(x) + '")'; return i;
   }
+  function tiles(list, open) {
+    var g = el('div', 'tiles');
+    list.forEach(function (x) { g.appendChild(add(button('tile', '', function () { open(x); }), picture(x, 'pent'), el('span', 'tn', view === 'mine' ? x.title : x.short), el('span', 'tu', x.use))); });
+    return g;
+  }
+
+  /* ---- my daily seals: a list of ids, on this device only ---- */
+  function mine() {
+    try { var a = JSON.parse(PREFS.get('ph-myseals', '[]')); return Array.isArray(a) ? a.filter(function (id, i) { return ALL.hasOwnProperty(id) && a.indexOf(id) === i; }) : []; } catch (e) { return []; }
+  }
+  function keepSeals(ids) { PREFS.put('ph-myseals', JSON.stringify(ids)); }
+  /* The seal of the day: a talisman on the day its planet rules, otherwise the next seal in turn. The day starts at sunrise. */
+  function todays() {
+    var ids = mine(), l = APP.getLoc(), o = PH.currentDayYMD(APP.nowMs(), l.lat, l.lon, l.tz), ruler = D.dayRuler[PH.weekday(o)];
+    if (!ids.length) return null;
+    var tal = ids.filter(function (id) { return ALL[id].talisman; }), own = tal.filter(function (id) { return ALL[id].planet === ruler; });
+    if (own.length) return ALL[own[0]];
+    var rest = ids.filter(function (id) { return !ALL[id].talisman; }); if (!rest.length) rest = tal;
+    return ALL[rest[Math.floor(Date.UTC(o.y, o.m - 1, o.d) / 864e5) % rest.length]];
+  }
+  function keepButton(x) {
+    var on = mine().indexOf(x.id) >= 0;
+    var b = button('b' + (on ? '' : ' primary'), on ? 'Remove from my daily seals' : 'Add to my daily seals', function () {
+      var ids = mine(), i = ids.indexOf(x.id); if (i >= 0) ids.splice(i, 1); else ids.push(x.id); keepSeals(ids); render(); });
+    return add(el('div', 'btns'), b);
+  }
+  function sealCard(x) {
+    var a = el('div', 'box center'), b = el('div', 'box');
+    add(a, picture(x, 'pent big'), el('div', 'sname', x.title), x.missing ? el('div', 't', x.missing) : saveRow(file(x), 'solomon-' + x.id, x.planet), keepButton(x));
+    add(b, el('div', 't', 'Traditional use'), el('div', 'h2', x.use));
+    if (x.verse) add(b, el('div', 't gap', 'Verse around it'), el('div', 'h2', x.verse));
+    add(b, el('div', 't gap', 'What it shows'), el('div', 'h2', x.shows));
+    return add(el('div', 'two gaptop'), a, add(el('div'), b, timeBox(x.planet, x.title)));
+  }
+  function detail(list, back, out) {
+    var i = list.findIndex(function (x) { return x.id === seal; });
+    var move = function (d) { return function () { seal = list[(i + d + list.length) % list.length].id; render(true); }; };
+    var row = add(el('div', 'chips'), button('chip', back, function () { seal = ''; render(true); }));
+    if (list.length > 1) add(row, button('chip', 'Previous', move(-1)), button('chip', 'Next', move(1)));
+    add(out, row, sealCard(list[i]));
+  }
+  function show(x) { seal = x.id; render(true); }
   function solomonView(p, out) {
-    var all = L.pentacles[p];
-    if (seal > all.length) seal = 0;
-    if (!seal) {
-      add(out, el('p', 'sub', 'The ' + all.length + ' seals, or pentacles, of ' + the(p) + ' in the Key of Solomon. Tap one to read what it was used for.'));
-      var g = el('div', 'tiles');
-      all.forEach(function (x, i) { g.appendChild(add(button('tile', '', function () { seal = i + 1; render(true); }), picture(p, i + 1, 'pent'), el('span', 'tn', ORDINAL[i] + ' seal'), el('span', 'tu', x[0]))); });
-      add(out, g); return;
+    var all = BY[p];
+    if (all.some(function (x) { return x.id === seal; })) { detail(all, 'All seals of ' + the(p), out); return; }
+    add(out, el('p', 'sub', 'The ' + L.pentacles[p].length + ' seals, or pentacles, of ' + the(p) + ' in the Key of Solomon' + (L.talismans[p] ? ', and its talisman' : '') + '. Tap one to read what it was used for.'), tiles(all, show));
+    var ids = mine(), left = all.filter(function (x) { return !x.missing && ids.indexOf(x.id) < 0; });
+    if (left.length) add(out, add(el('div', 'btns'), button('b', 'Add all of these to my daily seals', function () { keepSeals(ids.concat(left.map(function (x) { return x.id; }))); view = 'mine'; seal = ''; render(true); })));
+  }
+  function mineView(p, out) {
+    var list = mine().map(function (id) { return ALL[id]; }), day = todays();
+    if (!list.length) {
+      add(out, add(el('div', 'box'), el('div', 'h', 'Keep the seals you use every day'), el('div', 't', 'They appear here and on the Now screen, a different one each day. Open Solomon, choose a planet, then add one seal or all of them.'),
+        add(el('div', 'btns'), button('b primary', 'Use the 7 seals and Talisman of Jupiter', function () { keepSeals(BY.Jupiter.map(function (x) { return x.id; })); render(true); }), button('b', 'Choose from Solomon', function () { view = 'solomon'; render(true); }))));
+      return;
     }
-    var x = all[seal - 1], miss = L.noPicture[p + '-' + seal], a = el('div', 'box center'), b = el('div', 'box'), title = ORDINAL[seal - 1] + ' seal of ' + the(p);
-    add(a, picture(p, seal, 'pent big'), el('div', 'sname', title), miss ? el('div', 't', miss) : saveRow(file(p, seal), 'solomon-' + p.toLowerCase() + '-' + seal, p));
-    add(b, el('div', 't', 'Traditional use'), el('div', 'h2', x[0]));
-    if (x[1]) add(b, el('div', 't gap', 'Verse around it'), el('div', 'h2', x[1]));
-    add(b, el('div', 't gap', 'What it shows'), el('div', 'h2', x[2]));
-    var move = function (d) { return function () { seal = (seal - 1 + d + all.length) % all.length + 1; render(true); }; };
-    add(out, add(el('div', 'chips'), button('chip', 'All seals of ' + the(p), function () { seal = 0; render(true); }), button('chip', 'Previous', move(-1)), button('chip', 'Next', move(1))),
-      add(el('div', 'two gaptop'), a, add(el('div'), b, timeBox(p, title))));
+    if (list.some(function (x) { return x.id === seal; })) { detail(list, 'All my seals', out); return; }
+    add(out, el('p', 'sub', 'Seal of today'), sealCard(day));
+    if (list.length > 1) add(out, el('p', 'sub gaptop', 'All my seals. One is shown each day in turn; a talisman is shown on the day of its planet.'), tiles(list, show));
   }
 
   /* ---- Tree of Life ---- */
@@ -177,25 +227,25 @@
     var p = planet(), here = hourPlanet(), row = $('sPlanets'), tabs = $('sViews'), out = $('sOut');
     $('paneSeals').style.setProperty('--pc', D.planets[p].color);
     row.innerHTML = ''; tabs.innerHTML = ''; out.innerHTML = ''; $('sMsg').textContent = '';
-    row.hidden = view === 'names';
+    row.hidden = view === 'names' || view === 'mine';
     D.chaldean.forEach(function (q) {
-      var b = button('pl' + (q === p ? ' on' : ''), '', function () { chosen = q === here ? null : q; sphere = -1; seal = 0; render(); });
+      var b = button('pl' + (q === p ? ' on' : ''), '', function () { chosen = q === here ? null : q; sphere = -1; seal = ''; render(); });
       b.style.color = D.planets[q].color; b.setAttribute('aria-pressed', q === p); add(b, glyph(q), el('span', '', q)); if (q === here) add(b, el('i', '', 'now')); row.appendChild(b);
     });
-    VIEWS.forEach(function (v) { var b = button('chip' + (v[0] === view ? ' on' : ''), v[1], function () { view = v[0]; seal = 0; sphere = -1; name = -1; render(); }); b.setAttribute('aria-pressed', v[0] === view); tabs.appendChild(b); });
-    ({ planet: planetView, solomon: solomonView, tree: treeView, names: namesView })[view](p, out);
+    VIEWS.forEach(function (v) { var b = button('chip' + (v[0] === view ? ' on' : ''), v[1], function () { view = v[0]; seal = ''; sphere = -1; name = -1; render(); }); b.setAttribute('aria-pressed', v[0] === view); tabs.appendChild(b); });
+    ({ mine: mineView, planet: planetView, solomon: solomonView, tree: treeView, names: namesView })[view](p, out);
     if (top) $('view').scrollTop = 0;
   }
-  /* open(): from the tab bar. open(true): from the Now screen, always on the seal of the hour. */
-  function open(fresh) { if (fresh) { view = 'planet'; chosen = null; seal = 0; } render(); }
+  /* open(): from the tab bar. open('planet') and open('mine'): from the cards on the Now screen. */
+  function open(on) { if (on) { view = on; chosen = null; seal = ''; } render(); }
 
   /* Keep all pictures for offline use: one at a time, once the app is running, unless the phone saves data. */
   function keep() {
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller || (navigator.connection && navigator.connection.saveData)) return;
-    var list = []; D.chaldean.forEach(function (p) { L.pentacles[p].forEach(function (x, i) { if (!L.noPicture[p + '-' + (i + 1)]) list.push(file(p, i + 1)); }); });
+    var list = []; Object.keys(ALL).forEach(function (id) { if (!ALL[id].missing) list.push(file(ALL[id])); });
     (function next() { var f = list.shift(); if (f) fetch(f).then(function (r) { return r.blob(); }).then(next, function () {}); })();
   }
   setTimeout(keep, 6000);
 
-  window.PH_SEALS = { open: open, hourSeal: function (p) { return drawing(L.seals[p], 'pseal mini'); } };
+  window.PH_SEALS = { open: open, hourSeal: function (p) { return drawing(L.seals[p], 'pseal mini'); }, today: todays, picture: picture };
 })();

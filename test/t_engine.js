@@ -232,6 +232,7 @@ delete D.intents['own-x'];
     L.pentacles[p].forEach((x, k) => { const f = require('path').join(__dirname, '../seals', p.toLowerCase() + '-' + (k + 1) + '.webp'), key = p + '-' + (k + 1); if (require('fs').existsSync(f) === !!L.noPicture[key]) ok('picture for ' + key, false); });
     ['good', 'spirit'].forEach(k => ok(p + ' ' + k + ' can be traced', PHX.wordNumbers(L.names[p][k][1], n).every(v => Number.isInteger(v) && v >= 1 && v <= n * n)));
   });
+  D.chaldean.forEach(p => (L.talismans[p] || []).forEach(x => ok('picture for ' + x[0], require('fs').existsSync(require('path').join(__dirname, '../seals', x[0] + '.webp')))));
   eq('44 pentacles', D.chaldean.reduce((a, p) => a + L.pentacles[p].length, 0), 44);
   eq('Agiel on the square of Saturn', PHX.wordNumbers('אגיאל', 3).join(' '), '1 3 1 3');
   eq('own word', PHX.wordNumbers('Éva 9 !', 3).join(' '), '5 4 1');

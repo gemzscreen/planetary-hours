@@ -97,6 +97,10 @@ window.PH_LORE = {
       ['To bring rain.', 'Genesis 7:11-12', 'Mystic wheel with the characters of the Moon.']
     ]
   },
+  /* Other talismans by planet: [picture id, title, use, what is drawn]. */
+  talismans: {
+    Jupiter: [['jupiter-talisman', 'Talisman of Jupiter', 'The pentacle of Thursday, the day of Jupiter.', 'Names of God (Adonai, Eloym, Agla, Tetragrammaton) around “Alpha and Omega”, with Sachiel, Castiel and Asasiel, the angels of Thursday, and the heaven Zebul. The spirits of the air are King Suth with Maguth and Gutrix. The names follow the Heptameron.']]
+  },
   noPicture: { 'Sun-5': 'No picture yet: the scan used here repeats the fourth seal in this place, so it was left out rather than shown wrongly.' },
   /* Tree of Life: [name, meaning, Hebrew, sphere, planet or '', name of God, its Hebrew, archangel, order of angels, x, y] in a 300 x 500 box. */
   tree: [
