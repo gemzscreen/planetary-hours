@@ -149,11 +149,20 @@
     k.addEventListener('click', function () { go('today'); if (!list.length) $('tText').focus(); });
     box.appendChild(k);
 
+    var my = window.PH_SEALS.today();
+    if (my) {
+      var m = el('button', 'box line'), mt = el('div');
+      mt.appendChild(el('div', 't', 'My seal today')); mt.appendChild(el('div', 'h2', my.title)); mt.appendChild(el('div', 't', my.use));
+      m.appendChild(mt); m.appendChild(window.PH_SEALS.picture(my, 'pent nowpent'));
+      m.addEventListener('click', function () { sealsOn = 'mine'; go('seals'); });
+      box.appendChild(m);
+    }
+
     var s = el('button', 'box line'), st = el('div');
     st.appendChild(el('div', 'h2', 'Seal of this hour'));
     st.appendChild(el('div', 't', h.planet + ': seals, squares and Kabbalah'));
     s.appendChild(st); s.appendChild(window.PH_SEALS.hourSeal(h.planet));
-    s.addEventListener('click', function () { sealOfHour = true; go('seals'); });
+    s.addEventListener('click', function () { sealsOn = 'planet'; go('seals'); });
     box.appendChild(s);
   }
 
@@ -290,7 +299,7 @@
   }
 
   /* ---- tabs. Leaving Now adds one history step, so the phone's Back button returns to it. ---- */
-  var sealOfHour = false; /* set by the Now card, so Seals opens on the seal of the hour */
+  var sealsOn = ''; /* set by the cards on Now: the part of Seals to open */
   var tab = 'now', PANES = { now: 'paneNow', today: 'paneToday', ahead: 'paneAhead', seals: 'paneSeals', settings: 'paneSettings' };
   function inStep() { return !!(history.state && history.state.ph === 'tab'); }
   function show(t) {
@@ -303,8 +312,8 @@
     $('view').scrollTop = 0;
     refresh(true);
     if (t === 'ahead') window.PH_PLAN.open();
-    if (t === 'seals') window.PH_SEALS.open(sealOfHour);
-    sealOfHour = false;
+    if (t === 'seals') window.PH_SEALS.open(sealsOn);
+    sealsOn = '';
     if (t === 'settings') { APP.syncFields(); $('msg').textContent = ''; syncSettings(); }
   }
   function go(t) {

@@ -2,6 +2,13 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.7.0 — 22 Dec 2026
+
+- My seals: keep the seals you use every day in one place. The Now screen shows one each day in turn, and a talisman on the day of its planet.
+- Talisman of Jupiter, the pentacle of Thursday, added to the Jupiter seals.
+- All seven Jupiter seals have new, sharper drawings.
+- Backups now include your daily seals.
+
 ## v1.6.0 — 22 Dec 2026
 
 - New Seals tab. It opens on the planet of the current hour, and shows the traditional day and hour for each seal, with Add to calendar.

@@ -2,9 +2,15 @@
    VERSION (file) is the single source of truth; keep APP.version, the first CHANGELOG entry,
    the version button in index.html and sw.js in step with:  node scripts/version.mjs bump x.y.z
    then add the new entry at the top of CHANGELOG, run  node scripts/version.mjs changelog  and  check. */
-var APP = { name: 'Planetary Hours', version: '1.6.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com',
+var APP = { name: 'Planetary Hours', version: '1.7.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com',
   home: 'https://hours.darkwizlab.com/' }; /* the app's own address; also in the connect-src of index.html */
 var CHANGELOG = [
+  { v:'1.7.0', date:'22 Dec 2026', items:[
+    'My seals: keep the seals you use every day in one place. The Now screen shows one each day in turn, and a talisman on the day of its planet.',
+    'Talisman of Jupiter, the pentacle of Thursday, added to the Jupiter seals.',
+    'All seven Jupiter seals have new, sharper drawings.',
+    'Backups now include your daily seals.'
+  ]},
   { v:'1.6.0', date:'22 Dec 2026', items:[
     'New Seals tab. It opens on the planet of the current hour, and shows the traditional day and hour for each seal, with Add to calendar.',
     'Planet seals and number squares for all seven planets, after Agrippa (1533). Trace the planet\'s Intelligence or Spirit on its square, or type your own word to make a sigil.',

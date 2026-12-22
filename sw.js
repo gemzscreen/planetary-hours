@@ -1,8 +1,8 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.6.0";
+const VERSION = "ph-1.7.0";
 const SHELL_CACHE = "ph-shell-" + VERSION;
-// the seal pictures never change, so they are kept across versions; seals.js asks for them once after the first start
-const SEAL_CACHE = "ph-seals-1";
+// the seal pictures rarely change, so they are kept across versions; seals.js asks for them once after the first start
+const SEAL_CACHE = "ph-seals-2"; // raise the number when a picture changes
 // scripts are cached as name.js?v=X.Y.Z, exactly as index.html loads them
 const SCRIPTS = ["app.js", "engine.js", "data.js", "prefs.js", "plan.js", "lore.js", "seals.js", "guide.js", "backup.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
 const SHELL = ["./", "index.html", ...SCRIPTS, "manifest.webmanifest",
@@ -16,7 +16,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys
-    .filter((k) => k.startsWith("ph-shell-") && k !== SHELL_CACHE)
+    .filter((k) => (k.startsWith("ph-shell-") && k !== SHELL_CACHE) || (k.startsWith("ph-seals-") && k !== SEAL_CACHE))
     .map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
