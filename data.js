@@ -43,7 +43,7 @@ window.PH_DATA = {
     Saturn:  'Day of structure: plan, audit and finish long jobs; avoid rushing new ventures.'
   },
   /* What you want to do, and how well each planet's hour suits it (0 low .. 4 strong).
-     An hour of the same planet as the day's ruler gets +1 (up to 5, "Peak"). */
+     An hour of the same planet as the day's ruler gets +1 (up to 5, "Peak"). anytime: not held to working hours. */
   intents: {
     work:      { label: 'Leadership and decisions', short: 'Leadership',      scores: { Sun: 4, Jupiter: 3, Saturn: 2, Mercury: 2, Venus: 1, Mars: 1, Moon: 0 } },
     docs:      { label: 'Tenders, documents and calls', short: 'Documents & calls',  scores: { Mercury: 4, Jupiter: 2, Sun: 2, Saturn: 2, Venus: 1, Moon: 1, Mars: 0 } },
@@ -51,7 +51,7 @@ window.PH_DATA = {
     negotiate: { label: 'Negotiation and relationships', short: 'Negotiation', scores: { Venus: 4, Jupiter: 3, Mercury: 2, Sun: 2, Moon: 1, Saturn: 0, Mars: 0 } },
     hard:      { label: 'Hard work and site action', short: 'Hard work',     scores: { Mars: 4, Saturn: 3, Sun: 2, Mercury: 1, Jupiter: 1, Venus: 0, Moon: 0 } },
     study:     { label: 'Study and long-term planning', short: 'Study & planning',  scores: { Mercury: 4, Saturn: 3, Jupiter: 2, Moon: 1, Sun: 1, Venus: 1, Mars: 0 } },
-    rest:      { label: 'Rest and home', short: 'Rest & home',                 scores: { Moon: 4, Venus: 3, Jupiter: 1, Sun: 1, Saturn: 0, Mercury: 0, Mars: 0 } }
+    rest:      { label: 'Rest and home', short: 'Rest & home', anytime: true,  scores: { Moon: 4, Venus: 3, Jupiter: 1, Sun: 1, Saturn: 0, Mercury: 0, Mars: 0 } }
   },
   /* name, latitude, longitude (east +), IANA time zone */
   cities: [

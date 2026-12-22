@@ -1,8 +1,8 @@
-/* Planetary Hours - Plan ahead (the Foresee planner, now a tab of the Day Guide): a strategic plan for one day or a date range.
+/* Planetary Hours - Plan ahead (the Foresee planner, the Plan tab): a strategic plan for one day or a date range.
    Uses engine.js for the hours and scoring, data.js for the guidance, app.js (PH_APP) for the saved location. */
 (function () {
   'use strict';
-  var D = window.PH_DATA, PH = window.PH, APP = window.PH_APP;
+  var D = window.PH_DATA, PH = window.PH, APP = window.PH_APP, PREFS = window.PH_PREFS;
   var $ = function (id) { return document.getElementById(id); };
   var MAX_DAYS = 14, inited = false, lastText = '', picked = null;
 
@@ -26,26 +26,36 @@
   }
   var range = function (a, b) { return PH.fmt12(a, APP.getLoc().tz) + ' – ' + PH.fmt12(b, APP.getLoc().tz); };
 
+  function calButton(b, focus) {
+    var c = el('button', 'cal'); c.setAttribute('aria-label', 'Add ' + range(b.start, b.end) + ' to calendar'); c.title = 'Add to calendar';
+    c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M12 10v7M8.5 13.5h7"/></svg>';
+    c.addEventListener('click', function () {
+      PREFS.addToCalendar({ title: D.intents[focus].label, start: b.start, end: b.end,
+        details: b.hour.planet + ' hour, ' + PH.ratingOf(b.score) + '. ' + D.guide[b.hour.planet].doText + '.\nGo easy: ' + D.guide[b.hour.planet].avoid + '.' });
+    });
+    return c;
+  }
+
   /* ---- one day ---- */
   function dayCard(o, focus, now) {
     var loc = APP.getLoc(), plan = PH.dayPlan(o, loc.lat, loc.lon, loc.tz), t = today();
     /* before sunrise the hours running now still belong to yesterday's plan */
-    var isToday = toStr(o) === toStr(t) || (plan.rise <= now && now < plan.nextRise), from = isToday ? now : 0, fmt = function (ms) { return PH.fmt12(ms, loc.tz); };
+    var isToday = toStr(o) === toStr(t) || (plan.rise <= now && now < plan.nextRise), from = isToday ? now : 0, win = PREFS.windowFor(o, focus), fmt = function (ms) { return PH.fmt12(ms, loc.tz); };
     var card = el('section', 'day');
     card.appendChild(el('h3', '', label(o) + ' · ' + plan.ruler + '’s day'));
     card.appendChild(el('div', 'meta', 'Sunrise ' + fmt(plan.rise) + '  ·  Sunset ' + fmt(plan.set) + (plan.polar ? '  ·  polar approximation' : '')));
     card.appendChild(el('div', 'theme', D.dayTheme[plan.ruler]));
 
-    card.appendChild(el('div', 'cap2', 'Best for: ' + D.intents[focus].label));
-    var best = PH.bestWindows(plan, focus, 4, from), bestBox = el('div', 'best');
+    card.appendChild(el('div', 'cap2', 'Best for ' + D.intents[focus].label + (win ? ', ' + PREFS.workText() : '')));
+    var best = PH.bestWindows(plan, focus, 4, from, win), bestBox = el('div', 'best');
     best.forEach(function (b) {
       var w = el('div', 'win'), txt = el('div');
       w.appendChild(glyph(b.hour.planet));
-      var strong = el('b', '', range(b.hour.start, b.hour.end));
+      var strong = el('b', '', range(b.start, b.end));
       var sm = el('small', 'r' + b.score, b.hour.planet + ' · ' + PH.ratingOf(b.score) + (b.hour.night ? ' · night' : ''));
-      txt.appendChild(strong); txt.appendChild(sm); w.appendChild(txt); bestBox.appendChild(w);
+      txt.appendChild(strong); txt.appendChild(sm); w.appendChild(txt); w.appendChild(calButton(b, focus)); bestBox.appendChild(w);
     });
-    if (!best.length) bestBox.appendChild(el('div', 'none', isToday ? 'No strong windows left today for this focus. Try tomorrow.' : 'No strong windows on this day for this focus. Use the better hours below, or try another day.'));
+    if (!best.length) bestBox.appendChild(el('div', 'none', isToday ? 'No strong windows left today for this focus. Try tomorrow.' : 'No strong windows on this day for this focus. Try All 24 hours, or another day.'));
     card.appendChild(bestBox);
 
     var strip = el('div', 'strip'); strip.setAttribute('role', 'img'); strip.setAttribute('aria-label', '24 planetary hours, brighter means a better fit');
@@ -80,7 +90,7 @@
     card.appendChild(tog); card.appendChild(rows);
 
     var line = shortLabel(o) + ' (' + plan.ruler + '’s day): ';
-    line += best.length ? best.map(function (b) { return range(b.hour.start, b.hour.end) + ' ' + b.hour.planet + ' (' + PH.ratingOf(b.score) + ')'; }).join('; ') : 'no strong windows';
+    line += best.length ? best.map(function (b) { return range(b.start, b.end) + ' ' + b.hour.planet + ' (' + PH.ratingOf(b.score) + ')'; }).join('; ') : 'no strong windows';
     return { node: card, text: line };
   }
 
@@ -118,7 +128,7 @@
     if (!inited) {
       inited = true;
       var f = $('pFocus');
-      Object.keys(D.intents).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = D.intents[k].label; f.appendChild(o); });
+      PREFS.fillFocus(f, 'label');
       try { var sv = localStorage.getItem('ph-focus'); if (sv && D.intents[sv]) f.value = sv; } catch (e) {}
       quick('tomorrow');
     } else if (picked) quick(picked); /* the app may have stayed open past midnight: Tomorrow must mean tomorrow */
@@ -126,6 +136,7 @@
   }
 
   window.PH_PLAN = { open: open };
+  window.addEventListener('ph-prefs', function () { if (!inited) return; PREFS.fillFocus($('pFocus'), 'label'); if ($('paneAhead').classList.contains('on')) render(); });
   $('pQuick').addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) quick(q); });
   ['pFrom', 'pTo'].forEach(function (id) {
     $(id).addEventListener('change', function () {

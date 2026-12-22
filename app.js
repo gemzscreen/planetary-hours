@@ -1,78 +1,24 @@
-/* Planetary Hours - interface. Engine in engine.js, data in data.js. No inline scripts (content security policy). */
+/* Planetary Hours - app shell: location, clock, refresh, keep awake, versions, install. The screens are in guide.js and plan.js. No inline scripts (content security policy). */
 (function () {
   'use strict';
   var D = window.PH_DATA, PH = window.PH;
   var $ = function (id) { return document.getElementById(id); };
-  var root = document.documentElement;
 
   function validTz(z) { try { if (!z) return false; new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; } }
   function deviceTz() { var z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} return validTz(z) ? z : DEFAULT.tz; }
-  /* Set text only when it changes, so screen readers do not announce the same hour every second. */
-  function setText(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
-
   var DEFAULT = { name: 'Iligan City, PH', lat: 8.2280, lon: 124.2452, tz: 'Asia/Manila' };
   var loc = { name: DEFAULT.name, lat: DEFAULT.lat, lon: DEFAULT.lon, tz: DEFAULT.tz };
   try {
     var s = JSON.parse(localStorage.getItem('ph-loc') || 'null');
     if (s && isFinite(s.lat) && isFinite(s.lon)) loc = { name: String(s.name || 'My location'), lat: +s.lat, lon: +s.lon, tz: validTz(s.tz) ? s.tz : deviceTz() };
   } catch (e) {}
-  var demo = null, shown = null, wake = null, deferredPrompt = null;
+  var wake = null, deferredPrompt = null;
 
   /* Test hook for the Playwright check: #t=2026-12-02T14:30:00Z pins the clock. */
   function nowMs() {
     var q = (location.hash.match(/^#t=(.+)$/) || [])[1];
     if (q && !isNaN(Date.parse(q))) return Date.parse(q);
-    if (demo) return demo.t0 + (Date.now() - demo.real0) * (3600000 / 20000);
     return Date.now();
-  }
-
-  function tick() {
-    var h;
-    try { h = PH.planetaryHour(nowMs(), loc.lat, loc.lon, loc.tz); }
-    catch (e) { $('name').textContent = 'Check location'; return; }
-    var P = D.planets[h.planet];
-    if (shown !== h.planet) {
-      shown = h.planet;
-      $('glyph').innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + D.glyphs[h.planet] + '</svg>';
-      $('glyph').setAttribute('aria-label', h.planet + ' symbol');
-      $('name').textContent = h.planet;
-      $('trait').textContent = P.trait;
-      root.style.setProperty('--accent', P.color);
-    }
-    setText('span', PH.fmt12(h.start, loc.tz) + '  –  ' + PH.fmt12(h.end, loc.tz));
-    setText('eyebrow', (h.night ? 'Night' : 'Day') + ' hour of');
-    root.style.setProperty('--a', PH.fadeAmount(h.progress).toFixed(4));
-    setText('where', loc.name + (h.polar ? ' · polar approximation' : ''));
-    document.title = h.planet + ' · Planetary Hours';
-    renderSides(h);
-  }
-
-  /* ---- upcoming hours on the sides: left = the next three, right = the three after them (the other six planets) ---- */
-  var sideKey = null, nextEl = null;
-  function miniEl(u) {
-    var d = document.createElement('div'), time = PH.fmt12(u.start, loc.tz);
-    d.className = 'mini';
-    d.style.color = D.planets[u.planet].color;
-    d.setAttribute('role', 'img');
-    d.setAttribute('aria-label', u.planet + ' at ' + time);
-    d.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + D.glyphs[u.planet] + '</svg><span class="n">' + u.planet + '</span><span class="t">' + time + '</span>';
-    return d;
-  }
-  function sideCap(text) { var c = document.createElement('div'); c.className = 'cap'; c.textContent = text; return c; }
-  function renderSides(h) {
-    var key = [h.start, loc.lat, loc.lon, loc.tz].join('|');
-    if (key !== sideKey) {
-      sideKey = key;
-      var up = PH.upcomingHours(nowMs(), loc.lat, loc.lon, loc.tz, 6);
-      var L = $('sideL'), R = $('sideR'); L.innerHTML = ''; R.innerHTML = '';
-      L.appendChild(sideCap('Next'));
-      up.slice(0, 3).forEach(function (u, i) { var el = miniEl(u); if (!i) nextEl = el; L.appendChild(el); });
-      R.appendChild(sideCap('Later'));
-      up.slice(3, 6).forEach(function (u) { R.appendChild(miniEl(u)); });
-    }
-    /* the next planet grows a little brighter as the current hour closes */
-    var k = Math.min(1, Math.max(0, (h.progress - 0.7) / 0.3));
-    if (nextEl) nextEl.style.opacity = (0.5 + 0.4 * k * k * (3 - 2 * k)).toFixed(3);
   }
 
   /* ---- refresh: fetch the newest app files, then reload ---- */
@@ -144,18 +90,9 @@
     var ci = $('city').value;
     loc = { name: ci === 'custom' ? lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°' : D.cities[+ci][0], lat: lat, lon: lon, tz: $('tz').value };
     try { localStorage.setItem('ph-loc', JSON.stringify(loc)); } catch (e) {}
-    stopDemo(); shown = null; sideKey = null; tick();
     $('msg').textContent = 'Saved: ' + loc.name + '.';
     try { window.dispatchEvent(new Event('ph-loc')); } catch (e) {}
   });
-  function stopDemo() { demo = null; document.body.classList.remove('demo'); shown = null; }
-  $('demo').addEventListener('click', function () {
-    demo = { t0: Date.now(), real0: Date.now() }; document.body.classList.add('demo'); shown = null;
-    try { window.dispatchEvent(new Event('ph-close-hub')); } catch (e) {}
-    tick();
-  });
-  $('demoBadge').addEventListener('click', function () { stopDemo(); tick(); });
-
   /* ---- keep awake ---- */
   function setAwake(on) {
     try {
@@ -173,7 +110,7 @@
     setAwake(e.target.checked);
   });
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { if ($('awake').checked && !wake) setAwake(true); tick(); }
+    if (!document.hidden) { if ($('awake').checked && !wake) setAwake(true); }
   });
 
   /* ---- version, changelog, install ---- */
@@ -186,7 +123,7 @@
     }
   }
   $('btnVer').addEventListener('click', showVersions);
-  $('btnVer').textContent = 'v' + APP.version; $('brandVer').textContent = 'v' + APP.version;
+  $('btnVer').textContent = 'v' + APP.version;
 
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; $('installBtn').style.display = 'inline-block'; });
   $('installBtn').addEventListener('click', function () {
@@ -200,8 +137,7 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 
-  window.PH_APP = { getLoc: function () { return loc; }, nowMs: nowMs, syncFields: syncFields, isDemo: function () { return !!demo; }, stopDemo: function () { stopDemo(); tick(); } };
+  window.PH_APP = { getLoc: function () { return loc; }, nowMs: nowMs, syncFields: syncFields };
 
-  fillSettings(); syncFields(); tick();
-  setInterval(tick, 1000);
+  fillSettings(); syncFields();
 })();

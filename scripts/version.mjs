@@ -34,7 +34,7 @@ else if (cmd === 'bump') {
   if (!SEMVER.test(arg || '')) throw new Error('Usage: bump x.y.z');
   const old = version(); if (cmp(arg, old) <= 0) throw new Error(`New version ${arg} must be higher than ${old}`);
   wr('version.js', rd('version.js').replace(/(version: ')[^']+(')/, `$1${arg}$2`));
-  wr('index.html', rd('index.html').replace(/(id="btnVer"[^>]*>)v[\d.]+(<)/, `$1v${arg}$2`).replace(/(id="brandVer"[^>]*>)v[\d.]+(<)/, `$1v${arg}$2`).replace(/(\.js\?v=)[\d.]+/g, `$1${arg}`));
+  wr('index.html', rd('index.html').replace(/(id="btnVer"[^>]*>)v[\d.]+(<)/, `$1v${arg}$2`).replace(/(\.js\?v=)[\d.]+/g, `$1${arg}`));
   wr('sw.js', rd('sw.js').replace(/const VERSION = "ph-[\d.]+"/, `const VERSION = "ph-${arg}"`));
   wr('VERSION', arg + '\n');
   console.log(`Bumped ${old} -> ${arg}. Now add { v:'${arg}', date:'…', items:[…] } at the top of CHANGELOG in version.js, then run: node scripts/version.mjs changelog`);
@@ -51,12 +51,12 @@ else if (cmd === 'check') {
   if (btnVersion() !== v) errs.push(`index.html version button shows v${btnVersion()}, VERSION is ${v}`);
   if (swVersion() !== v) errs.push(`sw.js cache version is ${swVersion()}, VERSION is ${v} (phones would not get the update)`);
   if (entries.length && (!fs.existsSync(path.join(root, 'CHANGELOG.md')) || rd('CHANGELOG.md') !== changelogMd(entries))) errs.push('CHANGELOG.md is out of date — run: node scripts/version.mjs changelog');
-  const sw = rd('sw.js'); for (const f of ['index.html', 'app.js', 'engine.js', 'data.js', 'plan.js', 'guide.js', 'version.js', 'manifest.webmanifest']) if (!sw.includes(`"${f}"`)) errs.push(`sw.js does not cache ${f} (needed offline)`);
+  const sw = rd('sw.js'); for (const f of ['index.html', 'app.js', 'engine.js', 'data.js', 'prefs.js', 'plan.js', 'guide.js', 'version.js', 'manifest.webmanifest']) if (!sw.includes(`"${f}"`)) errs.push(`sw.js does not cache ${f} (needed offline)`);
   { const tags = rd('index.html').match(/<script src="[^"]+"/g) || [];
     for (const t of tags) if (!t.includes('?v=' + v + '"')) errs.push(`index.html ${t} must end in ?v=${v} (so phones never mix old cached scripts with a new page)`); }
   if (!/Content-Security-Policy/.test(rd('index.html'))) errs.push('index.html lost its Content-Security-Policy');
   if (/<script>(?!\s*<\/script>)/.test(rd('index.html'))) errs.push('inline <script> in index.html is blocked by the security policy - put code in app.js');
-  const files = ['app.js', 'engine.js', 'data.js', 'plan.js', 'guide.js', 'version.js', 'sw.js'];
+  const files = ['app.js', 'engine.js', 'data.js', 'prefs.js', 'plan.js', 'guide.js', 'version.js', 'sw.js'];
   for (const f of files) { try { execFileSync(process.execPath, ['--check', path.join(root, f)], { stdio: 'pipe' }); } catch (e) { errs.push('Syntax error in ' + f + ': ' + String(e.stderr).split('\n').slice(0, 4).join(' ')); } }
   if (errs.length) { console.error('Version / build check FAILED:\n - ' + errs.join('\n - ')); process.exit(1); }
   console.log(`OK: v${v} — version.js, index.html, sw.js, changelog, CHANGELOG.md; ${files.length} scripts pass the syntax check`);

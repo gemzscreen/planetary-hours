@@ -1,16 +1,13 @@
-/* Planetary Hours - Day Guide: the guide through the whole day (Now, Next up, My tasks, hour-by-hour timeline),
-   the Guide bar on the planet screen, the tabs (Today / Plan ahead / Settings) and the in-app alerts.
+/* Planetary Hours - the screens: Now (24-hour ring and cards), Today (tasks and timeline), Settings, the tab bar and the in-app alerts.
    Uses engine.js for the hours and scoring, data.js for the guidance, app.js (PH_APP) for the location and clock,
-   plan.js (PH_PLAN) for the Plan ahead tab. Everything is saved on the device only (localStorage). */
+   prefs.js (PH_PREFS) for working hours, focus areas and calendar, plan.js (PH_PLAN) for the Plan tab.
+   Everything is saved on the device only (localStorage). */
 (function () {
   'use strict';
-  var D = window.PH_DATA, PH = window.PH, APP = window.PH_APP;
+  var D = window.PH_DATA, PH = window.PH, APP = window.PH_APP, PREFS = window.PH_PREFS;
   var $ = function (id) { return document.getElementById(id); };
-  var KEYS = Object.keys(D.intents);
+  var get = PREFS.get, put = PREFS.put;
 
-  /* ---- saved settings ---- */
-  function get(k, def) { try { var v = localStorage.getItem(k); return v == null ? def : v; } catch (e) { return def; } }
-  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   var filter = get('ph-gfocus', 'all'); if (filter !== 'all' && !D.intents[filter]) filter = 'all';
 
   /* ---- helpers ---- */
@@ -18,20 +15,28 @@
   var key = function (o) { return o.y + '-' + pad(o.m) + '-' + pad(o.d); };
   function label(o, opt) { return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: 'UTC' }, opt)).format(new Date(Date.UTC(o.y, o.m - 1, o.d))); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function glyph(planet) {
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('aria-hidden', 'true');
+  function svg(tag, attrs, text) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function glyph(planet, cls) {
+    var s = svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+    if (cls) { s.setAttribute('class', cls); s.style.color = D.planets[planet].color; }
     s.innerHTML = D.glyphs[planet];
     return s;
   }
   function fmt(ms) { return PH.fmt12(ms, APP.getLoc().tz); }
+  function span(a, b) { return fmt(a) + ' to ' + fmt(b); }
   function dur(ms) {
     var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
     return h ? h + ' h ' + pad(m % 60) + ' min' : m + ' min';
   }
+  function setText(e, t) { if (e && e.textContent !== t) e.textContent = t; }
+  function goodNames(planet, ruler) { return PH.goodFor(planet, ruler, 3).slice(0, 3).map(function (x) { return D.intents[x.key].short; }); }
   function good(planet, ruler) {
-    var g = PH.goodFor(planet, ruler, 3).slice(0, 3);
-    return g.map(function (x) { return D.intents[x.key].short + (x.score >= 5 ? ' (Peak)' : ''); }).join(', ');
+    return PH.goodFor(planet, ruler, 3).slice(0, 3).map(function (x) { return D.intents[x.key].short + (x.score >= 5 ? ' (Peak)' : ''); }).join(', ');
   }
   function peaks(planet, ruler) { return PH.goodFor(planet, ruler, 5).map(function (x) { return D.intents[x.key].short; }); }
 
@@ -39,22 +44,20 @@
   function current() {
     var loc = APP.getLoc(), now = APP.nowMs();
     var o = PH.currentDayYMD(now, loc.lat, loc.lon, loc.tz), plan = PH.dayPlan(o, loc.lat, loc.lon, loc.tz), i = PH.hourIndex(plan, now);
-    if (i < 0) { /* right on a sunrise boundary: use the neighbouring day */
-      o = PH.shiftDay(o, now < plan.hours[0].start ? -1 : 1); plan = PH.dayPlan(o, loc.lat, loc.lon, loc.tz); i = PH.hourIndex(plan, now);
-      if (i < 0) i = now < plan.hours[0].start ? 0 : 23;
-    }
-    return { o: o, plan: plan, i: i, now: now };
+    return { o: o, plan: plan, i: i < 0 ? (now < plan.rise ? 0 : 23) : i, now: now };
   }
+  function tomorrow(c) { var loc = APP.getLoc(); return PH.dayPlan(PH.shiftDay(c.o, 1), loc.lat, loc.lon, loc.tz); }
 
   /* ---- My tasks: [{id, text, kind, date, done}] ---- */
   var tasks = [];
-  try { tasks = JSON.parse(get('ph-tasks', '[]')) || []; } catch (e) { tasks = []; }
+  try { tasks = JSON.parse(get('ph-tasks', '[]')); } catch (e) {}
+  tasks = Array.isArray(tasks) ? tasks.filter(function (t) { return t && t.text && t.date; }) : [];
+  tasks.forEach(function (t) { if (!D.intents[t.kind]) t.kind = 'docs'; });
   function saveTasks() { put('ph-tasks', JSON.stringify(tasks)); }
+  function openTasks(c) { return tasks.filter(function (t) { return !t.done && t.date === key(c.o); }); }
   /* Unfinished tasks from earlier days carry over to today; finished ones from earlier days are cleared.
-     Tasks are only ever made for today, so one dated later (an old fade preview, or a move to a time zone further west) comes back to today.
-     Never while the fade preview runs: its clock races ahead of the real day. */
+     Tasks are only ever made for today, so one dated later (the old fade preview, or a move to a time zone further west) comes back to today. */
   function rollTasks(today) {
-    if (APP.isDemo()) return;
     var changed = false;
     tasks = tasks.filter(function (t) {
       if (t.date === today) return true;
@@ -65,61 +68,111 @@
     });
     if (changed) saveTasks();
   }
-  /* Best hour still ahead (or running now) for a task's kind, today; if none, the best of tomorrow. */
+  /* Best time still ahead (or running now) for a task's kind today, inside working hours when those are chosen; if none, the best of tomorrow. */
   function taskSlot(t, c) {
-    var b = PH.bestWindows(c.plan, t.kind, 1, c.now)[0];
-    if (b) return { hour: b.hour, score: b.score, today: true };
-    var loc = APP.getLoc(), tm = PH.dayPlan(PH.shiftDay(c.o, 1), loc.lat, loc.lon, loc.tz), b2 = PH.bestWindows(tm, t.kind, 1)[0];
-    return b2 ? { hour: b2.hour, score: b2.score, today: false } : null;
+    var b = PH.bestWindows(c.plan, t.kind, 1, c.now, PREFS.windowFor(c.o, t.kind))[0];
+    if (b) return { hour: b.hour, score: b.score, start: b.start, end: b.end, today: true };
+    var b2 = PH.bestWindows(tomorrow(c), t.kind, 1, 0, PREFS.windowFor(PH.shiftDay(c.o, 1), t.kind))[0];
+    return b2 ? { hour: b2.hour, score: b2.score, start: b2.start, end: b2.end, today: false } : null;
+  }
+  function running(s, c) { return s.start <= c.now && c.now < s.end; }
+
+  /* ---- Now: the ring. Sunrise on the left, the day over the top, the night underneath. ---- */
+  var CX = 195, CY = 188, R = 150, sel = -1, selTimer = null, ringEls = {};
+  function angle(p, ms) { return Math.PI + (ms - p.rise) / (p.nextRise - p.rise) * 2 * Math.PI; }
+  function point(r, a) { return (CX + r * Math.cos(a)).toFixed(2) + ' ' + (CY + r * Math.sin(a)).toFixed(2); }
+  function arc(p, h, gap) {
+    var a = angle(p, h.start) + gap, b = angle(p, h.end) - gap;
+    return 'M' + point(R, a) + 'A' + R + ' ' + R + ' 0 0 1 ' + point(R, b);
+  }
+  function renderRing(c) {
+    var p = c.plan, s = $('ring'); s.innerHTML = '';
+    s.setAttribute('aria-label', 'The 24 planetary hours of today. Now: ' + p.hours[c.i].planet + ', until ' + fmt(p.hours[c.i].end) + '. The Today tab lists every hour.');
+    p.hours.forEach(function (h, i) {
+      var big = i === (sel < 0 ? c.i : sel), past = h.end <= c.now;
+      s.appendChild(svg('path', { d: arc(p, h, 0.016), fill: 'none', stroke: D.planets[h.planet].color, 'stroke-width': big ? 20 : 11, opacity: big ? 1 : past ? 0.28 : 0.85 }));
+      if (peaks(h.planet, p.ruler).length) {
+        var m = point(R + 19, angle(p, (h.start + h.end) / 2)).split(' ');
+        s.appendChild(svg('circle', { cx: m[0], cy: m[1], r: 3.5, fill: '#ffb627', opacity: past ? 0.4 : 1 }));
+      }
+    });
+    ringEls.hand = svg('path', { stroke: '#fff', 'stroke-width': 2.5, 'stroke-linecap': 'round' }); s.appendChild(ringEls.hand);
+    var h = p.hours[sel < 0 ? c.i : sel], sym = glyph(h.planet, 'sym');
+    [['x', 152], ['y', 100], ['width', 86], ['height', 86]].forEach(function (a) { sym.setAttribute(a[0], a[1]); });
+    s.appendChild(sym);
+    s.appendChild(svg('text', { x: CX, y: 232, 'class': 'rn' }, h.planet));
+    ringEls.left = svg('text', { x: CX, y: 258, 'class': 'rl' }, sel < 0 ? '' : span(h.start, h.end)); s.appendChild(ringEls.left);
+    s.appendChild(svg('text', { x: CX, y: 279, 'class': 'rs' }, sel < 0 ? (h.night ? 'Night' : 'Day') + ' hour ' + (c.i % 12 + 1) + ' of 12' : goodNames(h.planet, p.ruler)[0]));
+    p.hours.forEach(function (x, i) { s.appendChild(svg('path', { d: arc(p, x, 0), 'class': 'hit', 'data-i': i })); });
+  }
+  $('ring').addEventListener('click', function (e) {
+    var i = e.target.getAttribute('data-i'); clearTimeout(selTimer);
+    sel = i == null || +i === sel || +i === current().i ? -1 : +i;
+    if (sel >= 0) selTimer = setTimeout(function () { sel = -1; refresh(true); }, 8000);
+    refresh(true);
+  });
+
+  /* ---- Now: the cards ---- */
+  function renderCards(c) {
+    var p = c.plan, h = p.hours[c.i], box = $('nowCards'); box.innerHTML = '';
+    var nx = c.i < 23 ? p.hours[c.i + 1] : null, nxRuler = p.ruler;
+    if (!nx) { var tm = tomorrow(c); nx = tm.hours[0]; nxRuler = tm.ruler; }
+
+    var a = el('div', 'box');
+    a.appendChild(el('div', 't', span(h.start, h.end)));
+    a.appendChild(el('div', 'h', 'Good for ' + goodNames(h.planet, p.ruler).join(', ')));
+    a.appendChild(el('div', 't', D.guide[h.planet].doText + '.'));
+    a.appendChild(el('div', 't', 'Go easy: ' + D.guide[h.planet].avoid.toLowerCase() + '.'));
+    var pk = peaks(h.planet, p.ruler);
+    if (pk.length) a.appendChild(el('div', 'peakb', 'Peak hour for ' + pk.join(', ')));
+    box.appendChild(a);
+
+    var b = el('div', 'box line'), bt = el('div');
+    b.appendChild(glyph(nx.planet, 'ic'));
+    bt.appendChild(el('div', 'h2', 'Next: ' + nx.planet + ' at ' + fmt(nx.start)));
+    bt.appendChild(el('div', 't', good(nx.planet, nxRuler)));
+    b.appendChild(bt); box.appendChild(b);
+
+    var list = openTasks(c).map(function (t) { return { t: t, s: taskSlot(t, c) }; }).filter(function (x) { return x.s; })
+      .sort(function (x, y) { return x.s.start - y.s.start; });
+    var k = el('button', 'box line'), kt = el('div');
+    if (list.length) {
+      var f = list[0];
+      kt.appendChild(el('div', 'h2', f.t.text));
+      kt.appendChild(el('div', 't', (running(f.s, c) ? 'Now is a good time, until ' + fmt(f.s.end) : 'Best ' + (f.s.today ? 'at ' : 'tomorrow at ') + fmt(f.s.start) + ', ' + f.s.hour.planet + ' hour') + (list.length > 1 ? '. ' + (list.length - 1) + ' more in Today' : '')));
+      k.appendChild(kt); k.appendChild(glyph(f.s.hour.planet, 'ic'));
+    } else {
+      kt.appendChild(el('div', 'h2', 'Add a task'));
+      kt.appendChild(el('div', 't', 'The app finds its best hour.'));
+      k.appendChild(kt);
+    }
+    k.addEventListener('click', function () { go('today'); if (!list.length) $('tText').focus(); });
+    box.appendChild(k);
   }
 
-  /* ---- rendering: the Today tab ---- */
-  var lineKey = null, nowLine = null;
-
+  /* ---- Today ---- */
+  var nowLine = null;
   function renderHead(c) {
     var p = c.plan, h = $('gHead'); h.innerHTML = '';
     h.className = 'ghead';
-    var night = p.hours[c.i].night;
-    h.appendChild(el('h2', '', label(c.o, { weekday: 'long', month: 'short', day: 'numeric' }) + (night ? ' night' : '') + ' · ' + p.ruler + '’s day'));
-    h.appendChild(el('div', 'meta', 'Sunrise ' + fmt(p.rise) + '  ·  Sunset ' + fmt(p.set) + '  ·  Next sunrise ' + fmt(p.nextRise) + (p.polar ? '  ·  polar approximation' : '')));
-    h.appendChild(el('div', 'theme', D.dayTheme[p.ruler]));
+    h.appendChild(el('h2', '', label(c.o, { weekday: 'long', month: 'short', day: 'numeric' }) + (p.hours[c.i].night ? ' night' : '')));
+    h.appendChild(el('div', 'theme', p.ruler + '’s ' + D.dayTheme[p.ruler].replace(/^Day/, 'day')));
+    h.appendChild(el('div', 'meta', 'Sunrise ' + fmt(p.rise) + '  ·  Sunset ' + fmt(p.set) + (p.polar ? '  ·  polar approximation' : '')));
   }
-
-  function renderNow(c) {
-    var p = c.plan, h = p.hours[c.i], nx = c.i < 23 ? p.hours[c.i + 1] : null;
-    var loc = APP.getLoc();
-    if (!nx) { var tm = PH.dayPlan(PH.shiftDay(c.o, 1), loc.lat, loc.lon, loc.tz); nx = tm.hours[0]; nx.ruler = tm.ruler; }
-    var nxRuler = nx.ruler || p.ruler;
-
-    var n = $('gNow'); n.innerHTML = ''; n.className = 'gcard now'; n.style.setProperty('--pc', D.planets[h.planet].color);
-    n.appendChild(el('div', 'k', 'Now · ' + (h.night ? 'night' : 'day') + ' hour ' + ((c.i % 12) + 1) + ' of 12'));
-    var top = el('div', 'top'), tx = el('div');
-    top.appendChild(glyph(h.planet)); tx.appendChild(el('div', 'pn', h.planet)); tx.appendChild(el('div', 'tm', fmt(h.start) + ' – ' + fmt(h.end)));
-    top.appendChild(tx); n.appendChild(top);
-    var bar = el('div', 'bar'), fill = el('i'); fill.id = 'gNowFill'; bar.appendChild(fill); n.appendChild(bar);
-    var left = el('div', 'left'); left.id = 'gNowLeft'; n.appendChild(left);
-    var p1 = el('p'); p1.appendChild(el('b', '', 'Good for: ')); p1.appendChild(document.createTextNode(good(h.planet, p.ruler))); n.appendChild(p1);
-    var p2 = el('p'); p2.appendChild(el('b', '', 'Do: ')); p2.appendChild(document.createTextNode(D.guide[h.planet].doText)); n.appendChild(p2);
-    var p3 = el('p'); p3.appendChild(el('b', '', 'Go easy: ')); p3.appendChild(document.createTextNode(D.guide[h.planet].avoid)); n.appendChild(p3);
-    var pk = peaks(h.planet, p.ruler);
-    if (pk.length) n.appendChild(el('div', 'peak', '★ Peak hour for ' + pk.join(' and ')));
-
-    var x = $('gNext'); x.innerHTML = ''; x.className = 'gcard next'; x.style.setProperty('--pc', D.planets[nx.planet].color);
-    var k = el('div', 'k'); k.id = 'gNextIn'; x.appendChild(k);
-    var t2 = el('div', 'top'), tx2 = el('div');
-    t2.appendChild(glyph(nx.planet)); tx2.appendChild(el('div', 'pn', nx.planet)); tx2.appendChild(el('div', 'tm', fmt(nx.start) + ' – ' + fmt(nx.end)));
-    t2.appendChild(tx2); x.appendChild(t2);
-    var q1 = el('p'); q1.appendChild(el('b', '', 'Good for: ')); q1.appendChild(document.createTextNode(good(nx.planet, nxRuler))); x.appendChild(q1);
-    var q2 = el('p'); q2.appendChild(el('b', '', 'Get ready to: ')); q2.appendChild(document.createTextNode(D.guide[nx.planet].doText)); x.appendChild(q2);
-    var pk2 = peaks(nx.planet, nxRuler);
-    if (pk2.length) x.appendChild(el('div', 'peak', '★ Peak hour for ' + pk2.join(' and ')));
-    x.setAttribute('data-start', nx.start);
+  function renderHours() {
+    Array.prototype.forEach.call(document.querySelectorAll('.chips.hours'), function (box) {
+      box.innerHTML = '';
+      [['work', 'Working hours'], ['all', 'All 24 hours']].forEach(function (x) {
+        var on = PREFS.mode() === x[0], b = el('button', 'chip' + (on ? ' on' : ''), x[1]);
+        b.setAttribute('aria-pressed', on); b.addEventListener('click', function () { PREFS.setMode(x[0]); }); box.appendChild(b);
+      });
+    });
   }
 
   function renderTasks(c) {
     var list = $('tList'); list.innerHTML = '';
     var mine = tasks.filter(function (t) { return t.date === key(c.o); });
-    if (!mine.length) { list.appendChild(el('div', 'tempty', 'No tasks yet. Add one and the guide picks the best hour for it today.')); return; }
+    if (!mine.length) { list.appendChild(el('div', 'tempty', 'No tasks yet. Add one and the app picks its best hour.')); return; }
     mine.sort(function (a, b) { return (a.done - b.done); });
     mine.forEach(function (t) {
       var r = el('div', 'task' + (t.done ? ' done' : '')), cb = el('input');
@@ -136,11 +189,18 @@
         var s = taskSlot(t, c);
         if (!s) w.textContent = D.intents[t.kind].short + ' · no strong hour today or tomorrow';
         else {
-          var running = s.today && s.hour.start <= c.now && c.now < s.hour.end;
+          var on = running(s, c);
           w.appendChild(document.createTextNode(D.intents[t.kind].short + (t.carried ? ' · carried over' : '') + ' · '));
-          w.appendChild(el('b', '', running ? 'Now is a good time (' + s.hour.planet + ', ' + PH.ratingOf(s.score) + ', until ' + fmt(s.hour.end) + ')'
-            : (s.today ? '' : 'Tomorrow ') + fmt(s.hour.start) + ' – ' + fmt(s.hour.end) + ' · ' + s.hour.planet + ' · ' + PH.ratingOf(s.score)));
-          if (!s.today) w.appendChild(document.createTextNode(' (no strong hour left today)'));
+          w.appendChild(el('b', '', on ? 'Now is a good time (' + s.hour.planet + ', ' + PH.ratingOf(s.score) + ', until ' + fmt(s.end) + ')'
+            : (s.today ? '' : 'Tomorrow ') + span(s.start, s.end) + ' · ' + s.hour.planet + ' · ' + PH.ratingOf(s.score)));
+          if (!s.today) w.appendChild(document.createTextNode(PREFS.windowFor(c.o, t.kind) ? ' (none left in today’s working hours)' : ' (no strong hour left today)'));
+          if (!on) {
+            var cal = el('button', 'cal', 'Add to calendar');
+            cal.addEventListener('click', function () {
+              PREFS.addToCalendar({ title: t.text, start: s.start, end: s.end, details: s.hour.planet + ' hour, ' + PH.ratingOf(s.score) + ' for ' + D.intents[t.kind].short + '.' });
+            });
+            w.appendChild(el('br')); w.appendChild(cal);
+          }
         }
       }
       r.appendChild(w);
@@ -150,7 +210,7 @@
 
   function renderFilter() {
     var f = $('gFilter'); f.innerHTML = '';
-    [['all', 'All']].concat(KEYS.map(function (k) { return [k, D.intents[k].short]; })).forEach(function (x) {
+    [['all', 'All']].concat(Object.keys(D.intents).map(function (k) { return [k, D.intents[k].short]; })).forEach(function (x) {
       var b = el('button', 'chip' + (filter === x[0] ? ' on' : ''), x[1]); b.setAttribute('data-f', x[0]); f.appendChild(b);
     });
   }
@@ -161,11 +221,15 @@
     tasks.forEach(function (t) {
       if (t.done || t.date !== key(c.o)) return;
       var s = taskSlot(t, c); if (!s || !s.today) return;
-      var i = PH.hourIndex(p, s.hour.start + 1); (pins[i] = pins[i] || []).push(t.text);
+      var i = p.hours.indexOf(s.hour); (pins[i] = pins[i] || []).push(t.text);
     });
-    box.appendChild(el('div', 'mark', '☀ Sunrise ' + fmt(p.rise)));
+    var win = PREFS.windowFor(c.o);
+    $('lineCap').textContent = win ? PREFS.workText() : 'Hour by hour';
+    if (win && c.now >= win.to) box.appendChild(el('p', 'note', 'Working hours are over for today. Choose All 24 hours to see the evening and night.'));
+    if (!win) box.appendChild(el('div', 'mark', 'Sunrise ' + fmt(p.rise)));
     p.hours.forEach(function (h, i) {
-      if (i === 12) box.appendChild(el('div', 'mark', '☾ Sunset ' + fmt(p.set)));
+      if (win && Math.min(h.end, win.to) - Math.max(h.start, win.from) < 20 * 60000) return;
+      if (i === 12) box.appendChild(el('div', 'mark', 'Sunset ' + fmt(p.set)));
       var r = el('div', 'tlr'); r.style.setProperty('--pc', D.planets[h.planet].color);
       if (h.end <= c.now) r.className += ' past';
       var isNow = i === c.i;
@@ -186,94 +250,60 @@
         gf.textContent = s >= 3 ? 'Do: ' + D.guide[h.planet].doText : (s <= 1 ? 'Go easy: ' + D.guide[h.planet].avoid : 'Fair: usable for ' + D.intents[filter].short.toLowerCase() + ' if needed');
       }
       r.appendChild(pl); r.appendChild(gf);
-      (pins[i] || []).forEach(function (t) { var pn = el('span', 'pin', '📌 ' + t); gf.appendChild(document.createElement('br')); gf.appendChild(pn); });
+      (pins[i] || []).forEach(function (t) { var pn = el('span', 'pin', t); gf.appendChild(document.createElement('br')); gf.appendChild(pn); });
       if (isNow) { nowLine = el('div', 'nowline'); r.insertBefore(nowLine, r.firstChild); }
       box.appendChild(r);
     });
-    box.appendChild(el('div', 'mark', '☀ Next sunrise ' + fmt(p.nextRise)));
+    if (!win) box.appendChild(el('div', 'mark', 'Next sunrise ' + fmt(p.nextRise)));
   }
 
-  /* Small updates every second; full re-render when the hour, the day, the tasks or the filter change. */
+  /* Small updates every second; a full redraw of the open screen when the hour, the day, the tasks or the settings change. */
+  var drawn = null;
   function refresh(force) {
-    var c = current();
+    var c = current(), h = c.plan.hours[c.i], loc = APP.getLoc();
     rollTasks(key(c.o));
-    var k = [key(c.o), c.i, filter, APP.getLoc().lat, APP.getLoc().lon, APP.getLoc().tz, Math.floor(c.now / 300000)].join('|');
-    if (force || k !== lineKey) {
-      lineKey = k;
-      renderHead(c); renderNow(c); renderTasks(c); renderFilter(); renderLine(c);
+    if (sel >= 0 && drawn && drawn.i !== c.i) sel = -1;
+    var k = [tab, key(c.o), c.i, loc.lat, loc.lon, loc.tz, Math.floor(c.now / 300000)].join('|');
+    if (force || !drawn || k !== drawn.k) {
+      drawn = { k: k, i: c.i };
+      document.documentElement.style.setProperty('--accent', D.planets[h.planet].color);
+      document.title = h.planet + ' · Planetary Hours';
+      $('place').textContent = loc.name + (c.plan.polar ? ' · polar approximation' : '');
+      if (tab === 'now') { renderRing(c); renderCards(c); }
+      if (tab === 'today') { renderHead(c); renderTasks(c); renderFilter(); renderLine(c); }
     }
-    var h = c.plan.hours[c.i], pr = Math.min(1, Math.max(0, (c.now - h.start) / (h.end - h.start)));
-    var f = $('gNowFill'); if (f) f.style.width = (pr * 100).toFixed(1) + '%';
-    var l = $('gNowLeft'); if (l) l.textContent = dur(h.end - c.now) + ' left in this hour';
-    var ni = $('gNextIn'); if (ni) ni.textContent = 'Next · in ' + dur(+$('gNext').getAttribute('data-start') - c.now);
-    if (nowLine) nowLine.style.height = (pr * 100).toFixed(1) + '%';
-    return c;
+    if (tab === 'now') {
+      var a = angle(c.plan, c.now);
+      ringEls.hand.setAttribute('d', 'M' + point(R - 16, a) + 'L' + point(R + 16, a));
+      if (sel < 0) setText(ringEls.left, dur(h.end - c.now) + ' left');
+    }
+    if (tab === 'today' && nowLine) nowLine.style.height = (Math.min(1, Math.max(0, (c.now - h.start) / (h.end - h.start))) * 100).toFixed(1) + '%';
   }
 
-  /* ---- the Guide bar on the planet screen ---- */
-  var barKey = null;
-  function renderBar() {
-    var c = current(), h = c.plan.hours[c.i];
-    var open = tasks.filter(function (t) { return !t.done && t.date === key(c.o); }).length;
-    var k = [key(c.o), c.i, APP.getLoc().tz, open].join('|');
-    if (k === barKey) return; barKey = k;
-    var nx = c.i < 23 ? c.plan.hours[c.i + 1] : null;
-    $('gbarIcon').innerHTML = ''; $('gbarIcon').appendChild(glyph(h.planet));
-    $('hubBackIcon').innerHTML = ''; $('hubBackIcon').appendChild(glyph(h.planet));
-    $('gbarLine').textContent = 'Good for: ' + good(h.planet, c.plan.ruler) + (nx ? '  ·  Next: ' + nx.planet + ' ' + fmt(nx.start) : '') + (open ? '  ·  ' + open + (open > 1 ? ' tasks' : ' task') : '');
-  }
-
-  /* ---- tabs and the panel ---- */
-  var tab = 'today';
+  /* ---- tabs. Leaving Now adds one history step, so the phone's Back button returns to it. ---- */
+  var tab = 'now', PANES = { now: 'paneNow', today: 'paneToday', ahead: 'paneAhead', settings: 'paneSettings' };
+  function inStep() { return !!(history.state && history.state.ph === 'tab'); }
   function show(t) {
-    tab = t;
-    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { var on = b.getAttribute('data-tab') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    $('paneToday').classList.toggle('on', t === 'today');
-    $('paneAhead').classList.toggle('on', t === 'ahead');
-    $('paneSettings').classList.toggle('on', t === 'settings');
-    if (t === 'today') { refresh(true); /* stays at the top: the Now card comes first */ }
-    if (t === 'ahead' && window.PH_PLAN) window.PH_PLAN.open();
+    tab = t; sel = -1; clearTimeout(selTimer);
+    Array.prototype.forEach.call(document.querySelectorAll('.navb'), function (b) {
+      var on = b.getAttribute('data-tab') === t; b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    Object.keys(PANES).forEach(function (k) { $(PANES[k]).classList.toggle('on', k === t); });
+    $('view').scrollTop = 0;
+    refresh(true);
+    if (t === 'ahead') window.PH_PLAN.open();
     if (t === 'settings') { APP.syncFields(); $('msg').textContent = ''; syncSettings(); }
   }
-  /* Opening the guide adds a history step, so the phone's Back button (or a browser Back) returns to the planet. */
-  function isOpen() { return $('hub').classList.contains('open'); }
-  function hideHub() { $('hub').classList.remove('open'); barKey = null; renderBar(); }
-  function openHub(t) {
-    if (APP.isDemo()) APP.stopDemo();
-    /* after a reload with the guide open the history step is already there */
-    if (!isOpen() && !(history.state && history.state.ph === 'hub')) { try { history.pushState({ ph: 'hub' }, ''); } catch (e) {} }
-    $('hub').classList.add('open'); $('hub').scrollTop = 0; show(t || 'today');
+  function go(t) {
+    if (t === 'now' && tab !== 'now' && inStep()) { history.back(); return; }
+    if (t !== 'now' && !inStep()) { try { history.pushState({ ph: 'tab' }, ''); } catch (e) {} }
+    show(t);
   }
-  function closeHub() {
-    if (!isOpen()) return;
-    if (history.state && history.state.ph === 'hub') { try { history.back(); return; } catch (e) {} }
-    hideHub();
-  }
-  window.addEventListener('popstate', function () { if (isOpen()) hideHub(); });
-
-  $('gbar').addEventListener('click', function () { openHub('today'); });
-  $('gear').addEventListener('click', function () { openHub('settings'); });
-  $('hubClose').addEventListener('click', closeHub);
-  $('hubBack').addEventListener('click', closeHub);
-  window.addEventListener('ph-close-hub', closeHub);
-  document.querySelector('.tabs').addEventListener('click', function (e) { var t = e.target.getAttribute && e.target.getAttribute('data-tab'); if (t) { $('hub').scrollTop = 0; show(t); } });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('hub').classList.contains('open')) closeHub(); });
-  window.addEventListener('ph-loc', function () { lineKey = null; barKey = null; lastHour = null; renderBar(); if ($('hub').classList.contains('open') && tab === 'today') refresh(true); });
-
-  /* swipe up on the planet screen opens the guide */
-  var y0 = null;
-  /* and swipe down from the top of the guide (when it is scrolled to the top) closes it */
-  var x0 = null, top0 = false;
-  document.addEventListener('touchstart', function (e) {
-    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; top0 = isOpen() && $('hub').scrollTop <= 0;
-  }, { passive: true });
-  document.addEventListener('touchend', function (e) {
-    if (y0 == null) return;
-    var dy = e.changedTouches[0].clientY - y0, dx = Math.abs(e.changedTouches[0].clientX - x0);
-    if (!isOpen() && dy < -70 && dx < 80) openHub('today');
-    else if (isOpen() && top0 && dy > 90 && dx < 80) closeHub();
-    y0 = null;
-  }, { passive: true });
+  window.addEventListener('popstate', function () { if (tab !== 'now' && !inStep()) show('now'); });
+  document.querySelector('.nav').addEventListener('click', function (e) { var b = e.target.closest('.navb'); if (b) go(b.getAttribute('data-tab')); });
+  $('place').addEventListener('click', function () { go('settings'); $('locSec').scrollIntoView(); });
+  window.addEventListener('ph-loc', function () { lastHour = lastCheck = null; refresh(true); });
 
   $('gFilter').addEventListener('click', function (e) {
     var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
@@ -281,27 +311,58 @@
   });
 
   /* add a task */
-  KEYS.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = D.intents[k].short; $('tKind').appendChild(o); });
-  $('tKind').value = get('ph-tkind', 'docs');
+  PREFS.fillFocus($('tKind'), 'short');
+  $('tKind').value = get('ph-tkind', 'docs'); if (!$('tKind').value) $('tKind').value = 'docs';
   function addTask() {
     var text = $('tText').value.trim(), m = $('tMsg');
     if (!text) { m.textContent = 'Type the task first, for example "Submit tender" or "Call the supplier".'; return; }
-    var c = current();
-    tasks.push({ id: Date.now().toString(36), text: text.slice(0, 80), kind: $('tKind').value, date: key(c.o), done: false });
+    tasks.push({ id: Date.now().toString(36), text: text.slice(0, 80), kind: $('tKind').value, date: key(current().o), done: false });
     saveTasks(); put('ph-tkind', $('tKind').value);
     $('tText').value = ''; m.textContent = '';
-    refresh(true); barKey = null; renderBar();
+    refresh(true);
   }
   $('tAdd').addEventListener('click', addTask);
   $('tText').addEventListener('keydown', function (e) { if (e.key === 'Enter') addTask(); });
 
-  /* ---- settings: start screen and alerts ---- */
-  var af = $('alertFocus');
-  [['any', 'Any focus (every Peak hour)']].concat(KEYS.map(function (k) { return [k, D.intents[k].label]; })).forEach(function (x) {
-    var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; af.appendChild(o);
+  /* ---- settings ---- */
+  var af = $('alertFocus'), ANY = [['any', 'Any focus (every Peak hour)']];
+  PREFS.fillFocus(af, 'label', ANY);
+  D.chaldean.forEach(function (p) {
+    [$('fP1'), $('fP2')].forEach(function (s) { var o = el('option', '', p + ': ' + D.intents[PREFS.builtInFor(p)].short); o.value = p; s.appendChild(o); });
+  });
+  var none = el('option', '', 'None'); none.value = ''; $('fP2').insertBefore(none, $('fP2').firstChild); $('fP2').value = '';
+  $('fP1').value = 'Mars';
+  function renderOwn() {
+    var box = $('ownList'); box.innerHTML = '';
+    PREFS.ownFocuses().forEach(function (f) {
+      var r = el('div', 'own'), n = el('div', '', f.name), b = el('button', '', 'Remove');
+      n.appendChild(el('small', '', f.p1 + (f.p2 ? ', then ' + f.p2 : '') + (f.any ? ' · any time' : '')));
+      b.setAttribute('aria-label', 'Remove ' + f.name);
+      b.addEventListener('click', function () {
+        /* its tasks move to the built-in focus of the same planet */
+        tasks.forEach(function (t) { if (t.kind === f.id) t.kind = PREFS.builtInFor(f.p1); }); saveTasks();
+        PREFS.removeFocus(f.id); $('fMsg').textContent = 'Removed ' + f.name + '.';
+      });
+      r.appendChild(n); r.appendChild(b); box.appendChild(r);
+    });
+  }
+  $('fAdd').addEventListener('click', function () {
+    var name = $('fName').value.trim(), err = PREFS.addFocus(name, $('fP1').value, $('fP2').value, $('fAny').checked);
+    $('fMsg').textContent = err || 'Added ' + name + '.';
+    if (!err) { $('fName').value = ''; $('fAny').checked = false; }
+  });
+  function saveWork() { $('wMsg').textContent = PREFS.setWork($('wFrom').value, $('wTo').value) || 'Saved: ' + PREFS.workText() + '.'; }
+  $('wFrom').addEventListener('change', saveWork); $('wTo').addEventListener('change', saveWork);
+  $('calSel').addEventListener('change', function () { PREFS.setCalendar($('calSel').value); });
+  window.addEventListener('ph-prefs', function () {
+    if (filter !== 'all' && !D.intents[filter]) { filter = 'all'; put('ph-gfocus', 'all'); }
+    PREFS.fillFocus($('tKind'), 'short'); PREFS.fillFocus(af, 'label', ANY); put('ph-alert-focus', af.value);
+    renderOwn(); renderHours(); refresh(true);
   });
   function syncSettings() {
     $('homeSel').value = get('ph-home', 'planet');
+    $('wFrom').value = PREFS.workFrom(); $('wTo').value = PREFS.workTo(); $('wMsg').textContent = ''; $('fMsg').textContent = '';
+    $('calSel').value = PREFS.calendar(); renderOwn();
     $('alertsOn').checked = get('ph-alerts', '0') === '1';
     af.value = get('ph-alert-focus', 'any'); if (!af.value) af.value = 'any';
     $('chimeOn').checked = get('ph-chime', '1') === '1';
@@ -326,7 +387,7 @@
   $('chimeOn').addEventListener('change', function () { put('ph-chime', $('chimeOn').checked ? '1' : '0'); if ($('chimeOn').checked) { unlockAudio(); chime(); } });
 
   /* ---- alerts ---- */
-  var audio = null, lastHour = null, toastTimer = null;
+  var audio = null, lastHour = null, lastCheck = null, toastTimer = null;
   function unlockAudio() {
     try { if (!audio) { var A = window.AudioContext || window.webkitAudioContext; if (A) audio = new A(); } if (audio && audio.state === 'suspended') audio.resume(); } catch (e) {}
   }
@@ -347,7 +408,7 @@
     var t = $('toast'); t.innerHTML = ''; t.appendChild(el('b', '', title)); t.appendChild(document.createTextNode(body));
     t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 15000);
   }
-  $('toast').addEventListener('click', function () { $('toast').classList.remove('show'); openHub('today'); });
+  $('toast').addEventListener('click', function () { $('toast').classList.remove('show'); go('today'); });
   function notify(title, body) {
     toast(title, body);
     if (get('ph-chime', '1') === '1') chime();
@@ -360,29 +421,25 @@
     }
   }
   function checkAlerts() {
-    if (APP.isDemo()) { lastHour = null; return; }
-    var c = current(), h = c.plan.hours[c.i];
-    if (lastHour === h.start) return;
-    var first = lastHour === null; lastHour = h.start;
+    var c = current(), h = c.plan.hours[c.i], since = lastCheck, newHour = lastHour !== h.start, first = since === null;
+    lastCheck = c.now; lastHour = h.start;
     if (first || get('ph-alerts', '0') !== '1') return;
     var focus = get('ph-alert-focus', 'any'), parts = [];
-    var pk = focus === 'any' ? peaks(h.planet, c.plan.ruler) : (PH.hourScore(h.planet, c.plan.ruler, focus) >= 5 ? [D.intents[focus].short] : []);
-    if (pk.length) parts.push('Peak hour for ' + pk.join(' and ') + '.');
-    var due = tasks.filter(function (t) { if (t.done || t.date !== key(c.o)) return false; var s = taskSlot(t, c); return s && s.today && s.hour.start === h.start; });
-    if (due.length) parts.push('Best hour for: ' + due.map(function (t) { return t.text; }).join(', ') + '.');
-    if (parts.length) notify(h.planet + ' hour has started (until ' + fmt(h.end) + ')', ' ' + parts.join(' '));
+    if (newHour) {
+      var pk = focus === 'any' ? peaks(h.planet, c.plan.ruler) : (D.intents[focus] && PH.hourScore(h.planet, c.plan.ruler, focus) >= 5 ? [D.intents[focus].short] : []);
+      if (pk.length) parts.push('Peak hour for ' + pk.join(', ') + '.');
+    }
+    /* a task's best time can start inside an hour, when working hours begin */
+    var due = openTasks(c).filter(function (t) { var s = taskSlot(t, c); return s && s.start > since && s.start <= c.now; });
+    if (due.length) parts.push('Best time for: ' + due.map(function (t) { return t.text; }).join(', ') + '.');
+    if (parts.length) notify(h.planet + ' hour, until ' + fmt(h.end), parts.join(' '));
   }
 
   /* ---- start ---- */
-  function tick() {
-    try {
-      rollTasks(key(current().o)); checkAlerts(); renderBar();
-      if ($('hub').classList.contains('open') && tab === 'today') refresh(false);
-    } catch (e) {}
-  }
-  syncSettings();
-  if (get('ph-home', 'planet') === 'guide') openHub('today');
+  function tick() { try { checkAlerts(); refresh(false); } catch (e) { console.error(e); } }
+  renderHours(); syncSettings();
+  if (get('ph-home', 'planet') === 'guide') go('today'); else show('now');
   tick();
   setInterval(tick, 1000);
-  window.PH_GUIDE = { open: openHub, close: closeHub };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
 })();
