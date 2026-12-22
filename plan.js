@@ -4,7 +4,7 @@
   'use strict';
   var D = window.PH_DATA, PH = window.PH, APP = window.PH_APP, PREFS = window.PH_PREFS;
   var $ = function (id) { return document.getElementById(id); };
-  var MAX_DAYS = 14, inited = false, lastText = '', picked = null;
+  var MAX_DAYS = 14, inited = false, lastText = '', lastBest = [], picked = null;
 
   /* ---- dates (civil dates as {y,m,d}, shown as YYYY-MM-DD in the date boxes) ---- */
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -26,12 +26,15 @@
   }
   var range = function (a, b) { return PH.fmt12(a, APP.getLoc().tz) + ' – ' + PH.fmt12(b, APP.getLoc().tz); };
 
+  function eventFor(b, focus) {
+    return { title: D.intents[focus].label, start: b.start, end: b.end,
+      details: b.hour.planet + ' hour, ' + PH.ratingOf(b.score) + '. ' + D.guide[b.hour.planet].doText + '.\nGo easy: ' + D.guide[b.hour.planet].avoid + '.' };
+  }
   function calButton(b, focus) {
     var c = el('button', 'cal'); c.setAttribute('aria-label', 'Add ' + range(b.start, b.end) + ' to calendar'); c.title = 'Add to calendar';
     c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M12 10v7M8.5 13.5h7"/></svg>';
     c.addEventListener('click', function () {
-      PREFS.addToCalendar({ title: D.intents[focus].label, start: b.start, end: b.end,
-        details: b.hour.planet + ' hour, ' + PH.ratingOf(b.score) + '. ' + D.guide[b.hour.planet].doText + '.\nGo easy: ' + D.guide[b.hour.planet].avoid + '.' });
+      PREFS.addToCalendar(eventFor(b, focus));
     });
     return c;
   }
@@ -91,12 +94,12 @@
 
     var line = shortLabel(o) + ' (' + plan.ruler + '’s day): ';
     line += best.length ? best.map(function (b) { return range(b.start, b.end) + ' ' + b.hour.planet + ' (' + PH.ratingOf(b.score) + ')'; }).join('; ') : 'no strong windows';
-    return { node: card, text: line };
+    return { node: card, text: line, best: best };
   }
 
   /* ---- the whole range ---- */
   function render() {
-    var out = $('pOut'), msg = $('pMsg'); out.innerHTML = ''; msg.textContent = ''; lastText = '';
+    var out = $('pOut'), msg = $('pMsg'); out.innerHTML = ''; msg.textContent = $('pMsg2').textContent = ''; lastText = ''; lastBest = [];
     var a = fromStr($('pFrom').value), b = fromStr($('pTo').value);
     if (!a || !b) { msg.textContent = 'Pick a start and an end date.'; return; }
     if (utc(b) < utc(a)) { msg.textContent = 'The end date is before the start date.'; return; }
@@ -105,7 +108,7 @@
     var focus = $('pFocus').value, now = APP.nowMs(), loc = APP.getLoc(), lines = [];
     var cur = a;
     for (var i = 0; i < n; i++) {
-      var d = dayCard(cur, focus, now); out.appendChild(d.node); lines.push(d.text);
+      var d = dayCard(cur, focus, now); out.appendChild(d.node); lines.push(d.text); lastBest.push(d.best);
       cur = PH.shiftDay(cur, 1);
     }
     lastText = 'Planetary hours plan — ' + loc.name + '\nFocus: ' + D.intents[focus].label + '\n\n' + lines.join('\n') + '\n\n(Traditional planetary hours, sunrise to sunset for ' + loc.name + '.)';
@@ -147,8 +150,21 @@
     });
   });
   $('pFocus').addEventListener('change', function () { try { localStorage.setItem('ph-focus', $('pFocus').value); } catch (e) {} render(); });
+  /* The whole plan as one calendar file: every best hour shown, or only the strongest of each day. Hours that have begun are left out. */
+  function planToCalendar(perDay) {
+    var now = APP.nowMs(), focus = $('pFocus').value, events = [];
+    lastBest.forEach(function (day) {
+      day.filter(function (b) { return b.start > now; }).slice(0, perDay).forEach(function (b) { events.push(eventFor(b, focus)); });
+    });
+    if (!events.length) { $('pMsg2').textContent = 'There are no best hours still ahead in this plan.'; return; }
+    events.sort(function (a, b) { return a.start - b.start; });
+    PREFS.saveCalendarFile(events, 'planetary-hours-plan.ics');
+    $('pMsg2').textContent = 'Saved a calendar file with ' + events.length + (events.length > 1 ? ' events' : ' event') + '. Open it to add them to your calendar. For Google Calendar on a computer: Settings, then Import & export.';
+  }
+  $('pCalAll').addEventListener('click', function () { planToCalendar(99); });
+  $('pCalTop').addEventListener('click', function () { planToCalendar(1); });
   $('pCopy').addEventListener('click', function () {
-    var m = $('pMsg');
+    var m = $('pMsg2');
     if (!lastText) { m.textContent = 'Nothing to copy yet.'; return; }
     var done = function () { m.textContent = 'Plan copied. Paste it into a message or note.'; };
     var fallback = function () {

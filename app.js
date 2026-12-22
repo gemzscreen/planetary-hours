@@ -45,13 +45,16 @@
     var city = $('city'); city.innerHTML = '';
     D.cities.forEach(function (c, i) { var o = document.createElement('option'); o.value = i; o.textContent = c[0]; city.appendChild(o); });
     var cu = document.createElement('option'); cu.value = 'custom'; cu.textContent = 'Custom coordinates'; city.appendChild(cu);
-    var tzSel = $('tz'); tzSel.innerHTML = '';
+    $('tz').innerHTML = '';
     var zones = [];
     try { zones = Intl.supportedValuesOf('timeZone'); } catch (e) {}
     if (!zones.length) { var seen = {}; D.cities.forEach(function (c) { if (!seen[c[3]]) { seen[c[3]] = 1; zones.push(c[3]); } }); zones.push('UTC'); }
     /* browsers list different zone names; the presets, the saved zone and the device's own must always be there */
     D.cities.map(function (c) { return c[3]; }).concat(loc.tz, deviceTz()).forEach(function (z) { if (zones.indexOf(z) < 0) zones.push(z); });
-    zones.forEach(function (z) { var o = document.createElement('option'); o.value = z; o.textContent = z.replace(/_/g, ' '); tzSel.appendChild(o); });
+    zones.forEach(addZone);
+  }
+  function addZone(z) {
+    var o = document.createElement('option'); o.value = z; o.textContent = z.replace(/_/g, ' '); $('tz').appendChild(o);
   }
   function syncFields() {
     $('lat').value = loc.lat; $('lon').value = loc.lon; $('tz').value = loc.tz;
@@ -88,11 +91,49 @@
     }
     if (!validTz($('tz').value)) { $('msg').textContent = 'Choose a time zone.'; return; }
     var ci = $('city').value;
-    loc = { name: ci === 'custom' ? lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°' : D.cities[+ci][0], lat: lat, lon: lon, tz: $('tz').value };
+    var same = lat === loc.lat && lon === loc.lon; /* a searched place keeps its name when only the time zone changes */
+    setLoc({ name: ci !== 'custom' ? D.cities[+ci][0] : same ? loc.name : lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°', lat: lat, lon: lon, tz: $('tz').value });
+  });
+  function setLoc(l) {
+    loc = l;
     try { localStorage.setItem('ph-loc', JSON.stringify(loc)); } catch (e) {}
     $('msg').textContent = 'Saved: ' + loc.name + '.';
     try { window.dispatchEvent(new Event('ph-loc')); } catch (e) {}
-  });
+  }
+
+  /* ---- city search by name (Open-Meteo, places from GeoNames). Only the typed name is sent, and only when Search is pressed. ---- */
+  var searchNo = 0;
+  function searchCity() {
+    var q = $('cityQ').value.trim(), msg = $('qMsg'), box = $('qList'), no = ++searchNo; box.innerHTML = '';
+    if (q.length < 3) { msg.textContent = 'Type at least 3 letters of the town or city.'; return; }
+    if (navigator.onLine === false) { msg.textContent = 'Search needs the internet. Offline, use the quick pick or coordinates below.'; return; }
+    msg.textContent = 'Searching…';
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 10000);
+    fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=' + encodeURIComponent(q), { signal: stop.signal, credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        if (no !== searchNo) return;
+        var found = (Array.isArray(j.results) ? j.results : []).filter(function (p) { return p && p.name && isFinite(p.latitude) && isFinite(p.longitude); });
+        msg.textContent = found.length ? 'Choose your place:' : 'No place found. Check the spelling, or try the nearest larger town.';
+        found.forEach(function (p) {
+          var b = document.createElement('button'), s = document.createElement('small');
+          b.className = 'place-hit'; b.textContent = p.name;
+          s.textContent = [p.admin1 !== p.name && p.admin1, p.country].filter(Boolean).join(', '); b.appendChild(s);
+          b.addEventListener('click', function () {
+            var tz = validTz(p.timezone) ? p.timezone : deviceTz();
+            setLoc({ name: p.name + (p.country_code ? ', ' + p.country_code : ''), lat: +p.latitude.toFixed(4), lon: +p.longitude.toFixed(4), tz: tz });
+            if (!Array.prototype.some.call($('tz').options, function (o) { return o.value === tz; })) addZone(tz);
+            syncFields(); box.innerHTML = ''; $('cityQ').value = ''; $('msg').textContent = ''; msg.textContent = 'Saved: ' + loc.name + '.';
+          });
+          box.appendChild(b);
+        });
+      })
+      .catch(function () { if (no === searchNo) msg.textContent = 'The search did not answer. Try again, or use the quick pick or coordinates below.'; })
+      .then(function () { clearTimeout(timer); });
+  }
+  $('qGo').addEventListener('click', searchCity);
+  $('cityQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') searchCity(); });
+
   /* ---- keep awake ---- */
   function setAwake(on) {
     try {

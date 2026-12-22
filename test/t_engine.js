@@ -190,6 +190,31 @@ eq('midnight', localMs({ y: 2027, m: 1, d: 1 }, 0, 'Asia/Brunei'), iso('2027-01-
   eq('Google Calendar dates', u.searchParams.get('dates'), '20261222T081500Z/20261222T091400Z');
 }
 
+// 8i2. A whole plan in one calendar file
+{
+  const e = { title: 'Money', details: 'x', start: iso('2026-12-23T01:00:00Z'), end: iso('2026-12-23T02:00:00Z') };
+  const many = icsText([e, e, { ...e, start: e.start + 864e5, end: e.end + 864e5 }], 0);
+  eq('three events', (many.match(/BEGIN:VEVENT/g) || []).length, 3);
+  eq('one calendar', (many.match(/BEGIN:VCALENDAR/g) || []).length, 1);
+  eq('every event has its own id', new Set(many.match(/UID:.*/g)).size, 3);
+}
+
+// 8i3. Backup files
+{
+  const B = require('../backup.js');
+  const store = { 'ph-tasks': JSON.stringify([{ id: 'a', text: 'Tuntutan 13 – é ✓', kind: 'docs', date: '2026-12-22', done: false }]), 'ph-loc': JSON.stringify({ name: 'Tutong, BN', lat: 4.8, lon: 114.65, tz: 'Asia/Brunei' }), 'ph-hours': 'all', other: 'private' };
+  const text = B.make(k => k in store ? store[k] : null, '1.5.0', 0), r = B.read(text);
+  ok('backup reads back', !r.error && r.tasks === 1 && r.place === 'Tutong, BN' && r.data['ph-tasks'] === store['ph-tasks'], JSON.stringify(r));
+  ok('backup holds only the app\'s own values', !text.includes('private'));
+  eq('move link keeps every character', B.unpack(B.pack(text)), text);
+  ok('move link is URL-safe', /^[\w-]+$/.test(B.pack(text)));
+  const change = d => B.read(JSON.stringify({ app: 'planetary-hours', format: 1, data: d }));
+  ok('refused: other files', ['', 'x', '{}', '[]', 'null', '{"app":"other","format":1,"data":{}}'].every(s => B.read(s).error));
+  ok('refused: damaged tasks', change({ 'ph-tasks': '{"a":1}' }).error && change({ 'ph-tasks': '[{"text":5}]' }).error);
+  ok('refused: impossible location or zone', change({ 'ph-loc': '{"lat":95,"lon":1,"tz":"Asia/Brunei"}' }).error && change({ 'ph-loc': '{"lat":5,"lon":1,"tz":"Nowhere/X"}' }).error);
+  ok('unknown keys are dropped', !('evil' in change({ evil: '1' }).data));
+}
+
 // 8j. The user's own focus areas come first on ties
 D.intents['own-x'] = { label: 'Site inspection', short: 'Site inspection', own: true, scores: { Mars: 4, Saturn: 3, Sun: 1, Moon: 1, Mercury: 1, Jupiter: 1, Venus: 1 } };
 eq('own focus leads its planet', goodFor('Mars', 'Sun').map(x => x.key).join(','), 'own-x,hard');

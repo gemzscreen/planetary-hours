@@ -76,21 +76,21 @@
 
   /* ---- add to calendar: Google Calendar in the browser, or an .ics file for Apple, Outlook and others ---- */
   function calendar() { var c = get('ph-cal', ''); return c === 'google' || c === 'file' ? c : (/Android/i.test(navigator.userAgent) ? 'google' : 'file'); }
+  function clickLink(a) { document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+  function saveCalendarFile(events, name) {
+    var a = document.createElement('a'), url = URL.createObjectURL(new Blob([PH.icsText(events, Date.now())], { type: 'text/calendar;charset=utf-8' }));
+    a.href = url; a.download = name; clickLink(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
   function addToCalendar(ev) {
-    var a = document.createElement('a'), url = null;
-    if (calendar() === 'google') { a.href = PH.googleCalendarUrl(ev); a.target = '_blank'; a.rel = 'noopener noreferrer'; }
-    else {
-      url = URL.createObjectURL(new Blob([PH.icsText(ev, Date.now())], { type: 'text/calendar;charset=utf-8' }));
-      a.href = url; a.download = 'planetary-hour.ics';
-    }
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    if (calendar() !== 'google') { saveCalendarFile(ev, 'planetary-hour.ics'); return; }
+    var a = document.createElement('a'); a.href = PH.googleCalendarUrl(ev); a.target = '_blank'; a.rel = 'noopener noreferrer'; clickLink(a);
   }
 
   window.PH_PREFS = {
     get: get, put: put, ownFocuses: function () { return own.slice(); }, addFocus: addFocus, removeFocus: removeFocus, builtInFor: builtInFor, fillFocus: fillFocus,
     workFrom: function () { return get('ph-work-from', '07:00'); }, workTo: function () { return get('ph-work-to', '17:00'); }, setWork: setWork, workText: workText,
     mode: mode, setMode: setMode, windowFor: windowFor,
-    calendar: calendar, setCalendar: function (c) { put('ph-cal', c); }, addToCalendar: addToCalendar
+    calendar: calendar, setCalendar: function (c) { put('ph-cal', c); }, addToCalendar: addToCalendar, saveCalendarFile: saveCalendarFile
   };
 })();

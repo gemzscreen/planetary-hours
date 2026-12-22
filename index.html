@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planetary Hours</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://hours.darkwizlab.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#05060a">
 <meta name="color-scheme" content="dark">
@@ -175,6 +175,16 @@ input[type=time]{width:100%;min-width:0;background:#151824;color:var(--ink);bord
 .own{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff14}
 .own div{flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}.own small{display:block;font-size:12.5px;color:#ffffffa8}
 .own button{background:none;border:1px solid #ffffff2a;border-radius:99px;color:var(--ink);font:inherit;font-size:12.5px;padding:7px 12px;cursor:pointer}
+[hidden]{display:none!important}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.find button.b{min-width:0}
+.place-hit{display:block;width:100%;text-align:left;background:#ffffff08;border:1px solid #ffffff22;border-radius:10px;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.place-hit small{display:block;font-size:12.5px;color:#ffffffa8}
+.hint a{color:inherit}
+#moved{border-color:var(--accent)}
+dialog{margin:auto;width:min(420px,calc(100% - 32px));background:#0d0f17;color:var(--ink);border:1px solid #ffffff2a;border-radius:18px;padding:22px}
+dialog::backdrop{background:#05060ad9}
+dialog h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:25px;line-height:1.2}
+dialog p{font-size:14px;line-height:1.5;color:#ffffffc8;margin-top:10px;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.round.spin svg{animation:none}.toast,.glow{transition:none}}
 </style>
 </head>
@@ -189,6 +199,11 @@ input[type=time]{width:100%;min-width:0;background:#151824;color:var(--ink);bord
           <button class="round" id="refresh" aria-label="Refresh the app" title="Refresh">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
           </button>
+        </div>
+        <div class="box" id="moved" hidden>
+          <div class="h2">Planetary Hours has a new address</div>
+          <div class="t">Take your tasks and settings with you, then install the app again from there.</div>
+          <div class="btns"><button class="b primary" id="moveGo">Move to the new address</button></div>
         </div>
         <div class="nowgrid">
           <div>
@@ -239,7 +254,12 @@ input[type=time]{width:100%;min-width:0;background:#151824;color:var(--ink);bord
         <div class="chips hours"></div>
         <div class="msg" id="pMsg"></div>
         <div id="pOut"></div>
-        <div class="btns"><button class="b" id="pCopy">Copy this plan</button></div>
+        <div class="btns">
+          <button class="b primary" id="pCalAll">Add all to calendar</button>
+          <button class="b" id="pCalTop">Only the best hour of each day</button>
+          <button class="b" id="pCopy">Copy this plan</button>
+        </div>
+        <div class="msg" id="pMsg2" role="status"></div>
         <p class="hint">The planet associations are traditional and offered as a planning aid, not a prediction.</p>
       </div>
 
@@ -302,6 +322,10 @@ input[type=time]{width:100%;min-width:0;background:#151824;color:var(--ink);bord
         <section class="sset" id="locSec">
           <h3>Your location</h3>
           <p class="sub">Planetary hours are measured from your local sunrise and sunset, so they shift with where you are and the time of year.</p>
+          <label for="cityQ">Search for a town or city</label>
+          <div class="find"><input type="text" id="cityQ" maxlength="60" placeholder="Tutong" enterkeyhint="search" autocomplete="off"><button class="b primary" id="qGo">Search</button></div>
+          <div class="msg" id="qMsg" role="status"></div>
+          <div id="qList"></div>
           <label for="city">Quick pick</label>
           <select id="city"></select>
           <div class="row">
@@ -315,6 +339,7 @@ input[type=time]{width:100%;min-width:0;background:#151824;color:var(--ink);bord
             <button class="b" id="geo">Use my location</button>
             <button class="b primary" id="save">Save location</button>
           </div>
+          <p class="hint">Search needs the internet and sends only the name you type to <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Place data from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a>.</p>
         </section>
 
         <section class="sset">
@@ -326,12 +351,30 @@ input[type=time]{width:100%;min-width:0;background:#151824;color:var(--ink);bord
           <p class="hint">Install: on Windows or Mac use Chrome or Edge and choose the install icon in the address bar, then pin it to the taskbar. On Android use Chrome &rarr; Install app. On iPhone use Safari &rarr; Share &rarr; Add to Home Screen.</p>
         </section>
 
-        <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.4.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
+        <section class="sset">
+          <h3>Backup</h3>
+          <p class="sub">Your tasks and settings are saved only in this app on this device. Save a backup file to keep them safe or move them to another phone.</p>
+          <div class="btns">
+            <button class="b primary" id="bSave">Save a backup</button>
+            <button class="b" id="bOpen">Restore a backup</button>
+            <input type="file" id="bFile" accept=".json,application/json" hidden>
+          </div>
+          <div class="msg" id="bMsg" role="status"></div>
+          <p class="hint" id="bLast"></p>
+        </section>
+
+        <div class="brand">Planetary Hours <button id="btnVer" class="ver" title="What's new">v1.5.0</button> &middot; Powered by <a href="https://darkwizlab.com" target="_blank" rel="noopener noreferrer">DarkwizLab.com</a>
           <div class="news" id="news"></div>
         </div>
       </div>
     </div>
   </div>
+
+  <dialog id="ask" aria-labelledby="dTitle">
+    <h2 id="dTitle"></h2>
+    <p id="dText"></p>
+    <div class="btns"><button class="b" id="dNo">Cancel</button><button class="b primary" id="dYes">Replace</button></div>
+  </dialog>
 
   <nav class="nav" aria-label="Screens">
     <button class="navb" data-tab="now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Now</button>
@@ -340,12 +383,13 @@ input[type=time]{width:100%;min-width:0;background:#151824;color:var(--ink);bord
     <button class="navb" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>Settings</button>
   </nav>
 
-  <script src="data.js?v=1.4.0"></script>
-  <script src="engine.js?v=1.4.0"></script>
-  <script src="version.js?v=1.4.0"></script>
-  <script src="app.js?v=1.4.0"></script>
-  <script src="prefs.js?v=1.4.0"></script>
-  <script src="plan.js?v=1.4.0"></script>
-  <script src="guide.js?v=1.4.0"></script>
+  <script src="data.js?v=1.5.0"></script>
+  <script src="engine.js?v=1.5.0"></script>
+  <script src="version.js?v=1.5.0"></script>
+  <script src="app.js?v=1.5.0"></script>
+  <script src="prefs.js?v=1.5.0"></script>
+  <script src="plan.js?v=1.5.0"></script>
+  <script src="guide.js?v=1.5.0"></script>
+  <script src="backup.js?v=1.5.0"></script>
 </body>
 </html>
