@@ -124,14 +124,18 @@
     });
     return out;
   }
-  /* One event with a reminder 10 minutes before. */
-  function icsText(ev, stamp) {
-    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DarkwizLab//Planetary Hours//EN', 'BEGIN:VEVENT',
-      'UID:' + icsTime(ev.start) + '-' + stamp + '@planetary-hours', 'DTSTAMP:' + icsTime(stamp),
-      'DTSTART:' + icsTime(ev.start), 'DTEND:' + icsTime(ev.end),
-      'SUMMARY:' + icsEscape(ev.title), 'DESCRIPTION:' + icsEscape(ev.details),
-      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(ev.title), 'TRIGGER:-PT10M', 'END:VALARM',
-      'END:VEVENT', 'END:VCALENDAR'].map(icsFold).join('\r\n') + '\r\n';
+  /* A calendar file with one event or a list of them, each with a reminder 10 minutes before. */
+  function icsText(events, stamp) {
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DarkwizLab//Planetary Hours//EN', 'METHOD:PUBLISH'];
+    [].concat(events).forEach(function (ev, i) {
+      lines.push('BEGIN:VEVENT',
+        'UID:' + icsTime(ev.start) + '-' + stamp + '-' + i + '@planetary-hours', 'DTSTAMP:' + icsTime(stamp),
+        'DTSTART:' + icsTime(ev.start), 'DTEND:' + icsTime(ev.end),
+        'SUMMARY:' + icsEscape(ev.title), 'DESCRIPTION:' + icsEscape(ev.details),
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(ev.title), 'TRIGGER:-PT10M', 'END:VALARM',
+        'END:VEVENT');
+    });
+    return lines.concat('END:VCALENDAR').map(icsFold).join('\r\n') + '\r\n';
   }
   function googleCalendarUrl(ev) {
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.title) +

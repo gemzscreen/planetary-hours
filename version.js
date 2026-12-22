@@ -2,8 +2,15 @@
    VERSION (file) is the single source of truth; keep APP.version, the first CHANGELOG entry,
    the version button in index.html and sw.js in step with:  node scripts/version.mjs bump x.y.z
    then add the new entry at the top of CHANGELOG, run  node scripts/version.mjs changelog  and  check. */
-var APP = { name: 'Planetary Hours', version: '1.4.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
+var APP = { name: 'Planetary Hours', version: '1.5.0', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com',
+  home: 'https://hours.darkwizlab.com/' }; /* the app's own address; also in the connect-src of index.html */
 var CHANGELOG = [
+  { v:'1.5.0', date:'22 Dec 2026', items:[
+    'Backup: save your tasks and settings to a file, and restore them on this or another device (Settings, Backup). The app asks before it replaces anything.',
+    'Whole plan to calendar: Add all to calendar in Plan saves every best hour in one calendar file, or only the best hour of each day.',
+    'City search: type the name of a town to set your location, no coordinates needed. It needs the internet; everything else still works offline.',
+    'Ready for the app\'s own web address: when it changes, the old address offers to take your tasks and settings across.'
+  ]},
   { v:'1.4.0', date:'22 Dec 2026', items:[
     'New Now screen: all 24 hours of the day as a colour ring around the current planet, with the time left, what the hour is good for, what comes next and your next task. Gold dots mark Peak hours. Tap the ring to look ahead.',
     'New tab bar at the bottom, within thumb reach: Now, Today, Plan and Settings. The phone\'s Back button returns to Now.',

@@ -1,8 +1,8 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.4.0";
+const VERSION = "ph-1.5.0";
 const SHELL_CACHE = "ph-shell-" + VERSION;
 // scripts are cached as name.js?v=X.Y.Z, exactly as index.html loads them
-const SCRIPTS = ["app.js", "engine.js", "data.js", "prefs.js", "plan.js", "guide.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
+const SCRIPTS = ["app.js", "engine.js", "data.js", "prefs.js", "plan.js", "guide.js", "backup.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
 const SHELL = ["./", "index.html", ...SCRIPTS, "manifest.webmanifest",
   "fonts/cormorant-garamond-latin-300-normal.woff2", "fonts/cormorant-garamond-latin-400-normal.woff2",
   "fonts/jost-latin-300-normal.woff2", "fonts/jost-latin-400-normal.woff2",
@@ -25,9 +25,10 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   if (req.mode === "navigate") {
     // app page: network first and revalidated (to pick up updates), this version's own page when offline or on a server error.
+    // A redirect means the site has moved to its own address: keep opening here, so the page can carry the saved tasks over (backup.js).
     // It is not stored here: install keeps the page and scripts of one version together, and an error page can never replace it.
     const saved = () => caches.match("index.html", { ignoreSearch: true });
-    e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => res.status >= 500 ? saved().then((hit) => hit || res) : res).catch(saved));
+    e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => res.status >= 500 || res.type === "opaqueredirect" ? saved().then((hit) => hit || res) : res).catch(saved));
     return;
   }
   // scripts are loaded as name.js?v=X.Y.Z, so a new version never runs with an old cached script

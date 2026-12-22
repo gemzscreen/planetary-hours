@@ -2,6 +2,13 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.5.0 — 22 Dec 2026
+
+- Backup: save your tasks and settings to a file, and restore them on this or another device (Settings, Backup). The app asks before it replaces anything.
+- Whole plan to calendar: Add all to calendar in Plan saves every best hour in one calendar file, or only the best hour of each day.
+- City search: type the name of a town to set your location, no coordinates needed. It needs the internet; everything else still works offline.
+- Ready for the app's own web address: when it changes, the old address offers to take your tasks and settings across.
+
 ## v1.4.0 — 22 Dec 2026
 
 - New Now screen: all 24 hours of the day as a colour ring around the current planet, with the time left, what the hour is good for, what comes next and your next task. Gold dots mark Peak hours. Tap the ring to look ahead.
