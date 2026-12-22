@@ -220,6 +220,31 @@ D.intents['own-x'] = { label: 'Site inspection', short: 'Site inspection', own: 
 eq('own focus leads its planet', goodFor('Mars', 'Sun').map(x => x.key).join(','), 'own-x,hard');
 delete D.intents['own-x'];
 
+// 8k. Seals and Kabbalah
+{
+  const PHX = require('../engine.js'); global.window = global.window || {}; require('../lore.js'); const L = global.window.PH_LORE;
+  const known = { Saturn: '4 9 2 3 5 7 8 1 6', Jupiter: '4 14 15 1 9 7 6 12 5 11 10 8 16 2 3 13' };
+  D.chaldean.forEach((p, i) => {
+    const g = PHX.square(p), n = i + 3, sum = n * (n * n + 1) / 2, add = a => a.reduce((x, y) => x + y, 0), all = g.flat();
+    ok(p + ' square is magic', g.length === n && new Set(all).size === n * n && Math.max(...all) === n * n && g.every(r => add(r) === sum) && g.every((_, j) => add(g.map(r => r[j])) === sum) && add(g.map((r, j) => r[j])) === sum && add(g.map((r, j) => r[n - 1 - j])) === sum);
+    if (known[p]) eq(p + ' square as printed', all.join(' '), known[p]);
+    ok(p + ' has a seal, names, a sphere and pentacles', L.seals[p] && L.names[p] && L.metals[p] && L.tree.some(t => t[4] === p) && L.pentacles[p].every(x => x[0] && x[2]));
+    L.pentacles[p].forEach((x, k) => { const f = require('path').join(__dirname, '../seals', p.toLowerCase() + '-' + (k + 1) + '.webp'), key = p + '-' + (k + 1); if (require('fs').existsSync(f) === !!L.noPicture[key]) ok('picture for ' + key, false); });
+    ['good', 'spirit'].forEach(k => ok(p + ' ' + k + ' can be traced', PHX.wordNumbers(L.names[p][k][1], n).every(v => Number.isInteger(v) && v >= 1 && v <= n * n)));
+  });
+  eq('44 pentacles', D.chaldean.reduce((a, p) => a + L.pentacles[p].length, 0), 44);
+  eq('Agiel on the square of Saturn', PHX.wordNumbers('אגיאל', 3).join(' '), '1 3 1 3');
+  eq('own word', PHX.wordNumbers('Éva 9 !', 3).join(' '), '5 4 1');
+  // the 72 Names, from the letters of Exodus 14:19-21 (the middle verse is read backwards)
+  const end = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' }, V = ['ויסע מלאך האלהים ההלך לפני מחנה ישראל וילך מאחריהם ויסע עמוד הענן מפניהם ויעמד מאחריהם', 'ויבא בין מחנה מצרים ובין מחנה ישראל ויהי הענן והחשך ויאר את הלילה ולא קרב זה אל זה כל הלילה', 'ויט משה את ידו על הים ויולך יהוה את הים ברוח קדים עזה כל הלילה וישם את הים לחרבה ויבקעו המים'].map(v => [...v.replace(/ /g, '')].map(x => end[x] || x));
+  eq('72 letters in each verse', V.map(v => v.length).join(), '72,72,72');
+  eq('72 Names match Exodus', L.names72.filter((x, i) => x[0] === V[0][i] + V[1][71 - i] + V[2][i]).length, 72);
+  // equinoxes and solstice of 2026/27 (UTC)
+  [['2026-03-20T14:46Z', 0], ['2026-06-21T08:25Z', 90], ['2026-12-21T20:50Z', 270], ['2027-03-20T20:25Z', 0]].forEach(([d, want]) => { const x = PHX.sunLongitude(Date.parse(d)), e = Math.abs((x - want + 540) % 360 - 180); ok('Sun at ' + want + ' on ' + d, e < 0.03, x); });
+  const h = PHX.nextPlanetHour('Venus', Date.parse('2026-12-22T06:30:00Z'), 4.9031, 114.9398, 'Asia/Brunei', true);
+  eq('next day and hour of Venus is Friday at sunrise', new Date(h.start + 8 * 36e5).getUTCDay() + ' ' + h.n, '5 1');
+}
+
 // 9. Every planet has a colour, a trait line and a symbol
 D.chaldean.forEach(p => ok('data for ' + p, D.planets[p] && D.planets[p].color && D.planets[p].trait && D.glyphs[p]));
 eq('7 planets', D.chaldean.length, 7);
