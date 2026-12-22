@@ -4,7 +4,7 @@
   'use strict';
   var D = window.PH_DATA, PH = window.PH, APP = window.PH_APP;
   var $ = function (id) { return document.getElementById(id); };
-  var MAX_DAYS = 14, inited = false, lastText = '';
+  var MAX_DAYS = 14, inited = false, lastText = '', picked = null;
 
   /* ---- dates (civil dates as {y,m,d}, shown as YYYY-MM-DD in the date boxes) ---- */
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -28,8 +28,9 @@
 
   /* ---- one day ---- */
   function dayCard(o, focus, now) {
-    var loc = APP.getLoc(), plan = PH.dayPlan(o, loc.lat, loc.lon), t = today();
-    var isToday = toStr(o) === toStr(t), from = isToday ? now : 0, fmt = function (ms) { return PH.fmt12(ms, loc.tz); };
+    var loc = APP.getLoc(), plan = PH.dayPlan(o, loc.lat, loc.lon, loc.tz), t = today();
+    /* before sunrise the hours running now still belong to yesterday's plan */
+    var isToday = toStr(o) === toStr(t) || (plan.rise <= now && now < plan.nextRise), from = isToday ? now : 0, fmt = function (ms) { return PH.fmt12(ms, loc.tz); };
     var card = el('section', 'day');
     card.appendChild(el('h3', '', label(o) + ' · ' + plan.ruler + '’s day'));
     card.appendChild(el('div', 'meta', 'Sunrise ' + fmt(plan.rise) + '  ·  Sunset ' + fmt(plan.set) + (plan.polar ? '  ·  polar approximation' : '')));
@@ -101,6 +102,7 @@
   }
 
   function setRange(a, b, quick) {
+    picked = quick;
     $('pFrom').value = toStr(a); $('pTo').value = toStr(b);
     Array.prototype.forEach.call(document.querySelectorAll('#pQuick .chip'), function (c) { c.classList.toggle('on', c.getAttribute('data-q') === quick); });
     render();
@@ -119,13 +121,15 @@
       Object.keys(D.intents).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = D.intents[k].label; f.appendChild(o); });
       try { var sv = localStorage.getItem('ph-focus'); if (sv && D.intents[sv]) f.value = sv; } catch (e) {}
       quick('tomorrow');
-    } else render();
+    } else if (picked) quick(picked); /* the app may have stayed open past midnight: Tomorrow must mean tomorrow */
+    else render();
   }
 
   window.PH_PLAN = { open: open };
   $('pQuick').addEventListener('click', function (e) { var q = e.target.getAttribute && e.target.getAttribute('data-q'); if (q) quick(q); });
   ['pFrom', 'pTo'].forEach(function (id) {
     $(id).addEventListener('change', function () {
+      picked = null;
       Array.prototype.forEach.call(document.querySelectorAll('#pQuick .chip'), function (c) { c.classList.remove('on'); });
       if (id === 'pFrom' && fromStr($('pFrom').value) && fromStr($('pTo').value) && utc(fromStr($('pTo').value)) < utc(fromStr($('pFrom').value))) $('pTo').value = $('pFrom').value;
       render();

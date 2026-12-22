@@ -5,11 +5,16 @@
   var $ = function (id) { return document.getElementById(id); };
   var root = document.documentElement;
 
+  function validTz(z) { try { if (!z) return false; new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; } }
+  function deviceTz() { var z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} return validTz(z) ? z : DEFAULT.tz; }
+  /* Set text only when it changes, so screen readers do not announce the same hour every second. */
+  function setText(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
+
   var DEFAULT = { name: 'Iligan City, PH', lat: 8.2280, lon: 124.2452, tz: 'Asia/Manila' };
   var loc = { name: DEFAULT.name, lat: DEFAULT.lat, lon: DEFAULT.lon, tz: DEFAULT.tz };
   try {
     var s = JSON.parse(localStorage.getItem('ph-loc') || 'null');
-    if (s && isFinite(s.lat) && isFinite(s.lon) && typeof s.tz === 'string') loc = s;
+    if (s && isFinite(s.lat) && isFinite(s.lon)) loc = { name: String(s.name || 'My location'), lat: +s.lat, lon: +s.lon, tz: validTz(s.tz) ? s.tz : deviceTz() };
   } catch (e) {}
   var demo = null, shown = null, wake = null, deferredPrompt = null;
 
@@ -34,10 +39,10 @@
       $('trait').textContent = P.trait;
       root.style.setProperty('--accent', P.color);
     }
-    $('span').textContent = PH.fmt12(h.start, loc.tz) + '  –  ' + PH.fmt12(h.end, loc.tz);
-    $('eyebrow').textContent = (h.night ? 'Night' : 'Day') + ' hour of';
+    setText('span', PH.fmt12(h.start, loc.tz) + '  –  ' + PH.fmt12(h.end, loc.tz));
+    setText('eyebrow', (h.night ? 'Night' : 'Day') + ' hour of');
     root.style.setProperty('--a', PH.fadeAmount(h.progress).toFixed(4));
-    $('where').textContent = loc.name + (h.polar ? ' · polar approximation' : '');
+    setText('where', loc.name + (h.polar ? ' · polar approximation' : ''));
     document.title = h.planet + ' · Planetary Hours';
     renderSides(h);
   }
@@ -98,7 +103,8 @@
     var zones = [];
     try { zones = Intl.supportedValuesOf('timeZone'); } catch (e) {}
     if (!zones.length) { var seen = {}; D.cities.forEach(function (c) { if (!seen[c[3]]) { seen[c[3]] = 1; zones.push(c[3]); } }); zones.push('UTC'); }
-    if (zones.indexOf(loc.tz) < 0) zones.unshift(loc.tz);
+    /* browsers list different zone names; the presets, the saved zone and the device's own must always be there */
+    D.cities.map(function (c) { return c[3]; }).concat(loc.tz, deviceTz()).forEach(function (z) { if (zones.indexOf(z) < 0) zones.push(z); });
     zones.forEach(function (z) { var o = document.createElement('option'); o.value = z; o.textContent = z.replace(/_/g, ' '); tzSel.appendChild(o); });
   }
   function syncFields() {
@@ -119,16 +125,22 @@
     navigator.geolocation.getCurrentPosition(function (pos) {
       $('lat').value = pos.coords.latitude.toFixed(4);
       $('lon').value = pos.coords.longitude.toFixed(4);
-      try { $('tz').value = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+      $('tz').value = deviceTz();
       $('city').value = 'custom';
       msg.textContent = 'Got it. Press Save.';
     }, function () { msg.textContent = 'Location was blocked — pick a city or type your coordinates instead.'; }, { timeout: 8000, maximumAge: 600000 });
   });
+  /* "4.9031", "4,9031" and "−4.9" are all fine; anything else is refused instead of being cut short. */
+  function coord(id) {
+    var s = $(id).value.trim().replace(/^\u2212/, '-').replace(',', '.').replace(/\s*°$/, '');
+    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN;
+  }
   $('save').addEventListener('click', function () {
-    var lat = parseFloat($('lat').value), lon = parseFloat($('lon').value);
+    var lat = coord('lat'), lon = coord('lon');
     if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) {
       $('msg').textContent = 'Enter a latitude from −90 to 90 and a longitude from −180 to 180 (east is positive).'; return;
     }
+    if (!validTz($('tz').value)) { $('msg').textContent = 'Choose a time zone.'; return; }
     var ci = $('city').value;
     loc = { name: ci === 'custom' ? lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°' : D.cities[+ci][0], lat: lat, lon: lon, tz: $('tz').value };
     try { localStorage.setItem('ph-loc', JSON.stringify(loc)); } catch (e) {}
@@ -150,6 +162,8 @@
       if (on && 'wakeLock' in navigator) {
         navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); })
           .catch(function () { $('msg').textContent = 'Keeping the screen awake is not available here.'; $('awake').checked = false; });
+      } else if (on) {
+        $('msg').textContent = 'Keeping the screen awake is not available here.'; $('awake').checked = false;
       } else if (wake) { wake.release(); wake = null; }
     } catch (e) {}
   }
@@ -186,7 +200,7 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 
-  window.PH_APP = { getLoc: function () { return loc; }, nowMs: nowMs, syncFields: syncFields, isDemo: function () { return !!demo; } };
+  window.PH_APP = { getLoc: function () { return loc; }, nowMs: nowMs, syncFields: syncFields, isDemo: function () { return !!demo; }, stopDemo: function () { stopDemo(); tick(); } };
 
   fillSettings(); syncFields(); tick();
   setInterval(tick, 1000);

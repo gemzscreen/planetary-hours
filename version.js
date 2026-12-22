@@ -2,8 +2,20 @@
    VERSION (file) is the single source of truth; keep APP.version, the first CHANGELOG entry,
    the version button in index.html and sw.js in step with:  node scripts/version.mjs bump x.y.z
    then add the new entry at the top of CHANGELOG, run  node scripts/version.mjs changelog  and  check. */
-var APP = { name: 'Planetary Hours', version: '1.3.2', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
+var APP = { name: 'Planetary Hours', version: '1.3.3', brand: 'DarkwizLab.com', brandUrl: 'https://darkwizlab.com' };
 var CHANGELOG = [
+  { v:'1.3.3', date:'22 Dec 2026', items:[
+    'Fixed: Preview the fade could move today\'s tasks to tomorrow, or clear finished ones. Any task it hid comes back by itself.',
+    'Fixed: Day Guide opened halfway down the list. It now opens at the Now card.',
+    'Fixed: Plan ahead kept the old date for Tomorrow when the app stayed open overnight.',
+    'Fixed: a coordinate typed with a comma (4,9031) was saved as 4. Commas now work, and anything unreadable is refused.',
+    'Fixed: tapping a phone or computer alert did nothing. It now brings the app to the front.',
+    'Fixed: the now line crossed out the text of the current hour. It is now a soft fill behind the text.',
+    'Fixed: wrong day ruler in Samoa, Tonga and Kiribati, and a wrong hour just after midnight in the far north in summer.',
+    'Safer offline copy: a server error page can no longer replace the saved app, and refresh always asks for the newest page.',
+    'Tidier on small phones: the line under the planet name no longer runs into the side planets, and nothing overlaps in landscape.',
+    'A clear message where the screen cannot be kept awake, and quieter screen reader announcements.'
+  ]},
   { v:'1.3.2', date:'9 Dec 2026', items:[
     'Fixed: the Back to the planet button did nothing on the first open after an update, because the phone kept the old script. Scripts now carry the version, so an update always loads them fresh.',
     'Redesigned the way back: a small glowing Planet view pill with the current planet, over a soft fade at the bottom of the guide.'

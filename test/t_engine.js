@@ -149,6 +149,23 @@ D.chaldean.forEach(pl => ok('every planet is good for something: ' + pl, goodFor
 eq('goodFor with min 5 on a non-ruler day is empty', goodFor('Venus', 'Sun', 5).length, 0);
 Object.keys(D.intents).forEach(k => ok('intent ' + k + ' has a short label', !!D.intents[k].short));
 
+// 8f. Places whose clock is a day away from their longitude: the right weekday, and now is inside the hour
+[['Apia', -13.83, -171.77, 'Pacific/Apia', '2026-12-22T09:00:00+13:00'], ['Tongatapu', -21.14, -175.2, 'Pacific/Tongatapu', '2026-12-22T09:00:00+13:00'], ['Kiritimati', 1.87, -157.4, 'Pacific/Kiritimati', '2026-12-22T09:00:00+14:00']].forEach(([nm, la, lo, tz, s]) => {
+  const h = planetaryHour(iso(s), la, lo, tz);
+  eq(nm + ' on a Tuesday is ruled by Mars', h.ruler, 'Mars');
+  ok(nm + ' now is inside the hour', h.progress >= 0 && h.progress <= 1 && !h.night, 'progress ' + h.progress);
+});
+
+// 8g. Far north in June the sun sets after midnight: the planet screen and the Day Guide agree, every 5 minutes for 8 weeks
+{
+  const RE = [64.15, -21.94, 'Atlantic/Reykjavik']; let bad = 0;
+  for (let t = iso('2027-05-25T00:00:00Z'); t < iso('2027-07-20T00:00:00Z'); t += 300000) {
+    const h = planetaryHour(t, ...RE);
+    if (!(h.start <= t && t < h.end)) bad++;
+  }
+  eq('Reykjavik summer: now is always inside the hour shown', bad, 0);
+}
+
 // 9. Every planet has a colour, a trait line and a symbol
 D.chaldean.forEach(p => ok('data for ' + p, D.planets[p] && D.planets[p].color && D.planets[p].trait && D.glyphs[p]));
 eq('7 planets', D.chaldean.length, 7);

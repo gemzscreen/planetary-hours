@@ -7,11 +7,17 @@
 
   /* Sunrise and sunset in UTC milliseconds for the civil date y-m-d at lat / lon (east positive).
      NOAA-style sunrise equation, zenith 90.833 degrees; about 1 minute accuracy.
+     tz (optional) makes sure the events are those of that date on the local calendar: where the clock is a day away from
+     the longitude (Samoa, Tonga, Kiribati) the plain equation gives the sunrise of the day after.
      In polar day / night it falls back to 12 equal hours around solar noon and sets polar: true. */
-  function sunEvents(y, m, d, lat, lon) {
+  function sunEvents(y, m, d, lat, lon, tz) {
     var jdNoon = Date.UTC(y, m - 1, d, 12) / DAY + 2440587.5;
     var n = Math.round(jdNoon - 2451545.0);
     var Js = n - lon / 360;
+    if (tz) {
+      var noonDay = localYMD((2451545.0 + Js - 2440587.5) * DAY, tz);
+      Js += Math.round((Date.UTC(y, m - 1, d) - Date.UTC(noonDay.y, noonDay.m - 1, noonDay.d)) / DAY);
+    }
     var M = (357.5291 + 0.98560028 * Js) % 360;
     var C = 1.9148 * Math.sin(M * RAD) + 0.02 * Math.sin(2 * M * RAD) + 0.0003 * Math.sin(3 * M * RAD);
     var L = (M + C + 180 + 102.9372) % 360;
@@ -38,21 +44,13 @@
   function weekday(o) { return new Date(Date.UTC(o.y, o.m - 1, o.d)).getUTCDay(); }
 
   /* Which planetary hour is `now` (UTC ms) in? The day runs sunrise to sunset, the night sunset to the next sunrise,
-     each split into 12 equal hours. The ruler of the first hour is the ruler of the weekday of that sunrise. */
+     each split into 12 equal hours. The ruler of the first hour is the ruler of the weekday of that sunrise.
+     Reads the same dayPlan() as the Day Guide, so the planet screen and the guide always agree. */
   function planetaryHour(now, lat, lon, tz) {
-    var today = localYMD(now, tz);
-    var ev = function (o) { return sunEvents(o.y, o.m, o.d, lat, lon); };
-    var e0 = ev(today), start, end, dayYMD, night;
-    if (now < e0.rise) { dayYMD = shiftDay(today, -1); start = ev(dayYMD).set; end = e0.rise; night = true; }
-    else if (now < e0.set) { dayYMD = today; start = e0.rise; end = e0.set; night = false; }
-    else { dayYMD = today; start = e0.set; end = ev(shiftDay(today, 1)).rise; night = true; }
-    var len = (end - start) / 12;
-    var idx = Math.max(0, Math.min(11, Math.floor((now - start) / len)));
-    var hourNo = (night ? 12 : 0) + idx;
-    var ruler = D.dayRuler[weekday(dayYMD)];
-    var planet = D.chaldean[(D.chaldean.indexOf(ruler) + hourNo) % 7];
-    var hs = start + idx * len;
-    return { planet: planet, ruler: ruler, night: night, hourNo: hourNo, start: hs, end: hs + len, progress: (now - hs) / len, polar: e0.polar };
+    var p = dayPlan(currentDayYMD(now, lat, lon, tz), lat, lon, tz), i = hourIndex(p, now);
+    if (i < 0) i = now < p.rise ? 0 : 23;
+    var h = p.hours[i];
+    return { planet: h.planet, ruler: p.ruler, night: h.night, hourNo: i, start: h.start, end: h.end, progress: (now - h.start) / (h.end - h.start), polar: p.polar };
   }
 
   /* The next `count` hours after the one containing `now`, in order. Each entry: planet, night, start, end. */
@@ -67,15 +65,16 @@
 
   /* The whole 24-hour plan that starts at sunrise on civil date o = {y,m,d}: 12 day hours, then 12 night hours
      up to the next sunrise. Each hour: n (1-24), planet, night, start, end. */
-  function dayPlan(o, lat, lon) {
-    var e = sunEvents(o.y, o.m, o.d, lat, lon), nx = shiftDay(o, 1), n = sunEvents(nx.y, nx.m, nx.d, lat, lon);
+  function dayPlan(o, lat, lon, tz) {
+    var e = sunEvents(o.y, o.m, o.d, lat, lon, tz), nx = shiftDay(o, 1), n = sunEvents(nx.y, nx.m, nx.d, lat, lon, tz);
     var wd = weekday(o), ruler = D.dayRuler[wd], base = D.chaldean.indexOf(ruler);
     var dl = (e.set - e.rise) / 12, nl = (n.rise - e.set) / 12, hours = [];
     for (var i = 0; i < 24; i++) {
       var night = i >= 12, k = night ? i - 12 : i;
-      var st = night ? e.set + k * nl : e.rise + k * dl, len = night ? nl : dl;
-      hours.push({ n: i + 1, planet: D.chaldean[(base + i) % 7], night: night, start: st, end: st + len });
+      var st = night ? e.set + k * nl : e.rise + k * dl;
+      hours.push({ n: i + 1, planet: D.chaldean[(base + i) % 7], night: night, start: st, end: 0 });
     }
+    hours.forEach(function (h, i) { h.end = i < 23 ? hours[i + 1].start : n.rise; });
     return { y: o.y, m: o.m, d: o.d, weekday: wd, ruler: ruler, rise: e.rise, set: e.set, nextRise: n.rise, polar: e.polar || n.polar, hours: hours };
   }
 
@@ -99,8 +98,9 @@
 
   /* The civil date whose sunrise-to-sunrise plan contains `now`: before today's sunrise it is still yesterday's night. */
   function currentDayYMD(now, lat, lon, tz) {
-    var t = localYMD(now, tz), e = sunEvents(t.y, t.m, t.d, lat, lon);
-    return now < e.rise ? shiftDay(t, -1) : t;
+    var t = localYMD(now, tz), nx = shiftDay(t, 1);
+    if (now < sunEvents(t.y, t.m, t.d, lat, lon, tz).rise) return shiftDay(t, -1);
+    return now >= sunEvents(nx.y, nx.m, nx.d, lat, lon, tz).rise ? nx : t; /* far north in summer the sun can rise before midnight */
   }
 
   /* Index (0-23) of the hour of a day plan that contains ms, or -1 if ms is outside the plan. */

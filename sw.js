@@ -1,5 +1,5 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.3.2";
+const VERSION = "ph-1.3.3";
 const SHELL_CACHE = "ph-shell-" + VERSION;
 // scripts are cached as name.js?v=X.Y.Z, exactly as index.html loads them
 const SCRIPTS = ["app.js", "engine.js", "data.js", "plan.js", "guide.js", "version.js"].map((f) => f + "?v=" + VERSION.slice(3));
@@ -24,10 +24,10 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === "navigate") {
-    // app page: network first (to pick up updates), cache when offline
-    e.respondWith(fetch(req).then((res) => {
-      const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put("index.html", copy)); return res;
-    }).catch(() => caches.match("index.html", { ignoreSearch: true })));
+    // app page: network first and revalidated (to pick up updates), this version's own page when offline or on a server error.
+    // It is not stored here: install keeps the page and scripts of one version together, and an error page can never replace it.
+    const saved = () => caches.match("index.html", { ignoreSearch: true });
+    e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => res.status >= 500 ? saved().then((hit) => hit || res) : res).catch(saved));
     return;
   }
   // scripts are loaded as name.js?v=X.Y.Z, so a new version never runs with an old cached script
@@ -37,5 +37,14 @@ self.addEventListener("fetch", (e) => {
       if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((any) => any || Response.error()));
+  }));
+});
+
+// a tap on an alert brings the app to the front, or opens it
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    const win = list.find((c) => c.url.startsWith(self.registration.scope));
+    return win ? win.focus() : self.clients.openWindow("./");
   }));
 });
