@@ -2,6 +2,19 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.3.3 — 22 Dec 2026
+
+- Fixed: Preview the fade could move today's tasks to tomorrow, or clear finished ones. Any task it hid comes back by itself.
+- Fixed: Day Guide opened halfway down the list. It now opens at the Now card.
+- Fixed: Plan ahead kept the old date for Tomorrow when the app stayed open overnight.
+- Fixed: a coordinate typed with a comma (4,9031) was saved as 4. Commas now work, and anything unreadable is refused.
+- Fixed: tapping a phone or computer alert did nothing. It now brings the app to the front.
+- Fixed: the now line crossed out the text of the current hour. It is now a soft fill behind the text.
+- Fixed: wrong day ruler in Samoa, Tonga and Kiribati, and a wrong hour just after midnight in the far north in summer.
+- Safer offline copy: a server error page can no longer replace the saved app, and refresh always asks for the newest page.
+- Tidier on small phones: the line under the planet name no longer runs into the side planets, and nothing overlaps in landscape.
+- A clear message where the screen cannot be kept awake, and quieter screen reader announcements.
+
 ## v1.3.2 — 9 Dec 2026
 
 - Fixed: the Back to the planet button did nothing on the first open after an update, because the phone kept the old script. Scripts now carry the version, so an update always loads them fresh.
