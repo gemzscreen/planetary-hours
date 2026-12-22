@@ -23,7 +23,7 @@ The app needs a secure (https) web address before it can be installed. GitHub Pa
 1. On **github.com** click **+**, then **New repository**. Name: `planetary-hours`. **Public**. Create.
 2. Tell Claude the repo exists and Claude pushes the files (or upload everything inside this folder with **uploading an existing file**, including the `fonts` and `icons` folders and the hidden `.github` folder).
 3. **Settings → Pages**: Source **Deploy from a branch**, branch **main**, folder **/ (root)**, **Save**.
-4. After 1-2 minutes the address is `https://hours.darkwizlab.com/`.
+4. After 1-2 minutes the address is `https://gemzscreen.github.io/planetary-hours/`.
 
 Own address, like QS CRM: `hours.darkwizlab.com` (a `CNAME` file plus a DNS record). Saved tasks belong to one web address, so the old address offers **Move to the new address** once GitHub forwards it (`APP.home` in `version.js`, `backup.js`, `sw.js`).
 
