@@ -86,23 +86,24 @@
     return 'M' + point(R, a) + 'A' + R + ' ' + R + ' 0 0 1 ' + point(R, b);
   }
   function renderRing(c) {
-    var p = c.plan, s = $('ring'); s.innerHTML = '';
-    s.setAttribute('aria-label', 'The 24 planetary hours of today. Now: ' + p.hours[c.i].planet + ', until ' + fmt(p.hours[c.i].end) + '. The Today tab lists every hour.');
-    p.hours.forEach(function (h, i) {
-      var big = i === (sel < 0 ? c.i : sel), past = h.end <= c.now;
-      s.appendChild(svg('path', { d: arc(p, h, 0.016), fill: 'none', stroke: D.planets[h.planet].color, 'stroke-width': big ? 20 : 11, opacity: big ? 1 : past ? 0.28 : 0.85 }));
-      if (peaks(h.planet, p.ruler).length) {
-        var m = point(R + 19, angle(p, (h.start + h.end) / 2)).split(' ');
-        s.appendChild(svg('circle', { cx: m[0], cy: m[1], r: 3.5, fill: '#ffb627', opacity: past ? 0.4 : 1 }));
+    var p = c.plan, s = $('ring'), ring = PH.ringHours(p, tomorrow(c), c.i), pick = ring[sel < 0 ? c.i : sel], h = pick.hour; s.innerHTML = '';
+    s.setAttribute('aria-label', 'The next 24 planetary hours. Now: ' + p.hours[c.i].planet + ', until ' + fmt(p.hours[c.i].end) + '. The Today tab lists every hour.');
+    /* each hour is drawn at its place in today's circle; the next day's hours are fainter */
+    p.hours.forEach(function (x, i) {
+      var r = ring[i], big = r === pick;
+      s.appendChild(svg('path', { d: arc(p, x, 0.016), fill: 'none', stroke: D.planets[r.hour.planet].color, 'stroke-width': big ? 20 : 11, opacity: big ? 1 : r.next ? 0.45 : 0.85 }));
+      if (peaks(r.hour.planet, r.ruler).length) {
+        var m = point(R + 19, angle(p, (x.start + x.end) / 2)).split(' ');
+        s.appendChild(svg('circle', { cx: m[0], cy: m[1], r: 3.5, fill: '#ffb627', opacity: r.next ? 0.6 : 1 }));
       }
     });
     ringEls.hand = svg('path', { stroke: '#fff', 'stroke-width': 2.5, 'stroke-linecap': 'round' }); s.appendChild(ringEls.hand);
-    var h = p.hours[sel < 0 ? c.i : sel], sym = glyph(h.planet, 'sym');
+    var sym = glyph(h.planet, 'sym');
     [['x', 152], ['y', 100], ['width', 86], ['height', 86]].forEach(function (a) { sym.setAttribute(a[0], a[1]); });
     s.appendChild(sym);
     s.appendChild(svg('text', { x: CX, y: 232, 'class': 'rn' }, h.planet));
     ringEls.left = svg('text', { x: CX, y: 258, 'class': 'rl' }, sel < 0 ? '' : span(h.start, h.end)); s.appendChild(ringEls.left);
-    s.appendChild(svg('text', { x: CX, y: 279, 'class': 'rs' }, sel < 0 ? (h.night ? 'Night' : 'Day') + ' hour ' + (c.i % 12 + 1) + ' of 12' : goodNames(h.planet, p.ruler)[0]));
+    s.appendChild(svg('text', { x: CX, y: 279, 'class': 'rs' }, sel < 0 ? (h.night ? 'Night' : 'Day') + ' hour ' + (c.i % 12 + 1) + ' of 12' : (pick.next ? new Date(Date.UTC(c.o.y, c.o.m - 1, c.o.d + 1)).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }) + ': ' : '') + goodNames(h.planet, pick.ruler)[0]));
     p.hours.forEach(function (x, i) { s.appendChild(svg('path', { d: arc(p, x, 0), 'class': 'hit', 'data-i': i })); });
   }
   $('ring').addEventListener('click', function (e) {

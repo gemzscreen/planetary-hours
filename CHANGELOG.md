@@ -2,6 +2,10 @@
 
 Generated from the CHANGELOG in `version.js` by `node scripts/version.mjs changelog`. Do not edit by hand.
 
+## v1.7.1 — 24 Dec 2026
+
+- The ring now runs on into the next day. After the last hour of the night comes the first hour of the new day, not the one from the morning before.
+
 ## v1.7.0 — 22 Dec 2026
 
 - My seals: keep the seals you use every day in one place. The Now screen shows one each day in turn, and a talisman on the day of its planet.

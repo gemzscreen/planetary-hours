@@ -150,6 +150,10 @@
   }
 
   /* Index (0-23) of the hour of a day plan that contains ms, or -1 if ms is outside the plan. */
+  /* the 24 hours from now, by their place on the ring: hours that have passed are replaced by the same hour of the next day */
+  function ringHours(plan, next, i) {
+    return plan.hours.map(function (h, k) { return k < i ? { hour: next.hours[k], ruler: next.ruler, next: true } : { hour: h, ruler: plan.ruler, next: false }; });
+  }
   function hourIndex(plan, ms) {
     for (var i = 0; i < plan.hours.length; i++) if (plan.hours[i].start <= ms && ms < plan.hours[i].end) return i;
     return -1;
@@ -214,7 +218,7 @@
     return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).replace(/ /g, ' ');
   }
 
-  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, currentDayYMD: currentDayYMD, hourIndex: hourIndex, goodFor: goodFor, shiftDay: shiftDay, weekday: weekday, localMs: localMs, icsText: icsText, googleCalendarUrl: googleCalendarUrl, fmt12: fmt12,
+  var api = { sunEvents: sunEvents, localYMD: localYMD, planetaryHour: planetaryHour, upcomingHours: upcomingHours, dayPlan: dayPlan, hourScore: hourScore, ratingOf: ratingOf, bestWindows: bestWindows, currentDayYMD: currentDayYMD, hourIndex: hourIndex, ringHours: ringHours, goodFor: goodFor, shiftDay: shiftDay, weekday: weekday, localMs: localMs, icsText: icsText, googleCalendarUrl: googleCalendarUrl, fmt12: fmt12,
     square: square, wordNumbers: wordNumbers, sunLongitude: sunLongitude, nextPlanetHour: nextPlanetHour };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PH = api;
 })(typeof window !== 'undefined' ? window : globalThis);
