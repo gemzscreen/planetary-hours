@@ -1,5 +1,5 @@
 /* Planetary Hours service worker - makes the app work without data */
-const VERSION = "ph-1.7.0";
+const VERSION = "ph-1.7.1";
 const SHELL_CACHE = "ph-shell-" + VERSION;
 // the seal pictures rarely change, so they are kept across versions; seals.js asks for them once after the first start
 const SEAL_CACHE = "ph-seals-2"; // raise the number when a picture changes

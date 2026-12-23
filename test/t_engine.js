@@ -246,6 +246,17 @@ delete D.intents['own-x'];
   eq('next day and hour of Venus is Friday at sunrise', new Date(h.start + 8 * 36e5).getUTCDay() + ' ' + h.n, '5 1');
 }
 
+// The ring: after the last hour of Wednesday comes the first hour of Thursday (Jupiter), not Wednesday's own first hour (Mercury)
+{
+  const X = require('../engine.js'), at = [4.9031, 114.9398, 'Asia/Brunei'], wed = X.dayPlan({ y: 2026, m: 12, d: 23 }, ...at), thu = X.dayPlan({ y: 2026, m: 12, d: 24 }, ...at);
+  const i = X.hourIndex(wed, Date.parse('2026-12-23T21:27:00Z')), r = X.ringHours(wed, thu, i);
+  eq('5:27 am Thursday is still the last hour of Wednesday', i + ' ' + wed.hours[i].planet, '23 Saturn');
+  eq('next on the ring', r[0].hour.planet + ' ' + X.fmt12(r[0].hour.start, at[2]).toLowerCase() + ' ' + r[0].ruler + ' ' + r[0].next, 'Jupiter 6:24 am Jupiter true');
+  const noon = X.ringHours(wed, thu, 6).map((x, k) => ({ ...x, k })), order = noon.slice(6).concat(noon.slice(0, 6));
+  ok('the ring runs on without a gap', order.every((x, k) => !k || Math.abs(x.hour.start - order[k - 1].hour.end) < 1000));
+  ok('the ring keeps the order of the planets', order.every((x, k) => !k || D.chaldean.indexOf(x.hour.planet) === (D.chaldean.indexOf(order[k - 1].hour.planet) + 1) % 7));
+}
+
 // 9. Every planet has a colour, a trait line and a symbol
 D.chaldean.forEach(p => ok('data for ' + p, D.planets[p] && D.planets[p].color && D.planets[p].trait && D.glyphs[p]));
 eq('7 planets', D.chaldean.length, 7);
